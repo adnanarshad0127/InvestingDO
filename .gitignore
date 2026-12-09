@@ -1,0 +1,13 @@
+# Never commit secrets, personal data, databases or installed packages
+.env
+.env.*
+!.env.example
+.auth_secret
+*.db
+exports/
+node_modules/
+.venv/
+__pycache__/
+.next/
+*.log
+referral-links.csv

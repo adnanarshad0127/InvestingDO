@@ -1,0 +1,635 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/inter";
+
+/*
+  Design tokens. Colours were sampled from the FXVibe inspiration screenshots:
+  forest #132720, deep green #16674b, emerald #26c48c, sage #e2edea.
+  Change a value here and the whole site follows.
+*/
+@theme {
+  /* The site's "white": a soft off-white instead of pure #fff, which glared. It restyles every bg-white / text-white /
+     border-white in the code, so change it here and in src/config/surface.ts (TradingView needs the hex too). */
+  --color-white: #f2ecde;
+  --color-forest: #132720;
+  --color-forest-soft: #1a3a2e;
+  --color-deep: #16674b;
+  --color-emerald: #26c48c;
+  --color-emerald-dark: #0c6b4c; /* text-safe green: 5.5:1 on the off-white, 5.3:1 on sage; also the hover fill under white button text */
+  --color-sage: #e2e9dd;
+  --color-sage-deep: #d1dcd0;
+  --color-ink: #0b1511;
+  --color-muted: #52615b; /* body-grey: 5.5:1 on the off-white, 5.3:1 on sage, 4.6:1 on sage-deep */
+  --color-line: #d8dccd;
+  --color-up: #0d7550; /* gains: 4.9:1 on the off-white, 4.6:1 on sage */
+  --color-down: #b92b2b; /* losses and errors: 5.2:1 on the off-white, 4.9:1 on sage */
+  --color-gold: #e6b84a;
+
+  /* Dark market pages (Stocks, ETFs, Futures, Currencies). Every pair is checked by scripts/check-contrast.mjs. */
+  --color-mkt: #0b1511; /* page background */
+  --color-mkt-panel: #0f1f19; /* cards and tables */
+  --color-mkt-head: #142a21; /* table and card header strip */
+  --color-mkt-text: #e7f0ec; /* main text: 14.7:1 on the panel */
+  --color-mkt-muted: #9fb2aa; /* secondary text: 7.7:1 on the panel */
+  --color-mkt-up: #34d399; /* gains: 8.9:1 on the panel */
+  --color-mkt-down: #ff7b7b; /* losses: 6.8:1 on the panel */
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1rem;
+  --shadow-lift: 0 22px 50px -18px rgb(19 39 32 / 0.28);
+  --shadow-soft: 0 10px 30px -14px rgb(19 39 32 / 0.18);
+
+  --animate-spin-slow: spin 18s linear infinite;
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-float: float 6s ease-in-out infinite;
+
+  @keyframes marquee {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-50%, 0, 0); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-white);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: var(--color-emerald);
+  color: var(--color-forest);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-emerald);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Reusable surfaces ------------------------------------------------------ */
+.forest-gradient {
+  background-color: #132720;
+  background-image:
+    radial-gradient(120% 90% at 100% 100%, rgb(22 103 75 / 0.95) 0%, rgb(22 103 75 / 0) 60%),
+    linear-gradient(135deg, #132720 0%, #132720 55%, #16674b 130%);
+}
+
+.dot-grid {
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Both classes together: keep the gradient AND add the dots on top (a plain .dot-grid would replace it). */
+.forest-gradient.dot-grid {
+  background-image:
+    radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px),
+    radial-gradient(120% 90% at 100% 100%, rgb(22 103 75 / 0.95) 0%, rgb(22 103 75 / 0) 60%),
+    linear-gradient(135deg, #132720 0%, #132720 55%, #16674b 130%);
+  background-size: 18px 18px, auto, auto;
+}
+
+.dot-grid-dark {
+  background-image: radial-gradient(rgb(19 39 32 / 0.09) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.glass {
+  background: rgb(19 39 32 / 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgb(255 255 255 / 0.1);
+}
+
+/* Hide scrollbars on horizontal scrollers */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+  Infinite ticker (the broker logo strip on the homepage).
+  The track holds the same list twice, so sliding it left by exactly half its width puts the second copy where the first
+  one started, and the jump back to 0 cannot be seen. translate3d keeps the movement on the GPU (no jagged frames) and
+  "linear" keeps the speed constant. The time for one loop is set per strip, in the element's style:
+  style="--ticker-duration: 90s". (This is plain CSS, not a @theme variable: a @theme variable would read
+  --ticker-duration once, at the page root, and ignore the value set on the strip.)
+*/
+@keyframes ticker-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.animate-ticker {
+  animation: ticker-scroll var(--ticker-duration, 60s) linear infinite;
+  will-change: transform;
+}
+
+/* A moving ticker stops while the pointer is over it or a link inside has keyboard focus (data-paused is for a pause button, if one is ever added). */
+.ticker-viewport:hover .animate-ticker,
+.ticker-viewport:has(a:focus-visible) .animate-ticker,
+.animate-ticker[data-paused="true"] {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  /* With reduced motion a ticker stands still, EXCEPT an element with data-play="true", which keeps moving (it beats the rule below, which stops every animation). The homepage broker logo strip uses data-play on purpose: the site owner wants it to run even with Windows animation effects off. It still pauses while the pointer is over it or a link has keyboard focus. */
+  .animate-ticker { animation: none; }
+  .animate-ticker[data-play="true"] { animation: ticker-scroll var(--ticker-duration, 60s) linear infinite !important; }
+  .ticker-viewport:hover .animate-ticker[data-play="true"],
+  .ticker-viewport:has(a:focus-visible) .animate-ticker[data-play="true"] { animation-play-state: paused !important; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/*
+  PREMIUM TYPOGRAPHIC MOTION ENGINE -------------------------------------------------------------------------------
+  Five effects, all plain CSS (the only script is the tiny <FlashValue> that decides WHEN a price flash starts).
+  Rules every effect follows, so nothing hitches or shifts the page:
+    - It animates opacity, transform or background-position only (one exception, below: the weight shift on a button).
+    - It never changes the size of a box: glows are absolutely positioned overlays, and a changing weight is held in a
+      box already sized for the heaviest weight (the hidden "ghost" copy).
+    - It runs from the first paint with CSS only, so server rendering and hydration cannot cause a flash or a jump.
+    - It switches off (or becomes static) for prefers-reduced-motion, forced-colors and print.
+  Colours: --fx-a resting colour, --fx-c far end of the gradient, --fx-b the highlight that sweeps across.
+*/
+:root {
+  --fx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 1. Gradient words ------------------------------------------------------------------------------------------------
+   <Accent>: emerald-to-cyan on dark backgrounds, with a soft highlight that crosses it every few seconds.
+   .fx-on-light (set by SectionHeading on white and sage sections) swaps in the text-safe greens (>= 3:1, large text).
+   .fx-tone-gold: gold-to-brass, dark backgrounds only. */
+.fx-on-light {
+  --fx-a: #0e7351;
+  --fx-c: #0e7490;
+  --fx-b: #1a9068;
+}
+.fx-tone-gold {
+  --fx-a: #f0c75e;
+  --fx-c: #c8923d;
+  --fx-b: #fff4d1;
+}
+/* Words on screen for only a few seconds (the slider): start at once and finish inside one slide. */
+.fx-accent-fast {
+  --fx-dur: 3.2s;
+  --fx-delay: 0s;
+}
+
+.fx-accent {
+  --_a: var(--fx-a, #26c48c);
+  --_c: var(--fx-c, #22d3ee);
+  --_b: var(--fx-b, #d9fff0);
+  color: var(--_a); /* used where a browser cannot clip a gradient to text */
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .fx-accent {
+    /* Two layers: the moving highlight on top of the fixed colour range. Only the first layer moves. */
+    background-image:
+      linear-gradient(100deg, transparent 0%, transparent 42%, var(--_b) 50%, transparent 58%, transparent 100%),
+      linear-gradient(90deg, var(--_a), var(--_c));
+    background-size: 250% 100%, 100% 100%;
+    background-position: 100% 0, 0 0;
+    background-repeat: no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    animation: fx-sheen var(--fx-dur, 7s) ease-in-out var(--fx-delay, 1.2s) infinite;
+  }
+  /* Selected text keeps a readable colour (the fill above is transparent). */
+  .fx-accent::selection {
+    -webkit-text-fill-color: var(--color-forest);
+  }
+}
+/* The highlight window is 40% of the layer: at 100% and at 0% it shows only the resting gradient. */
+@keyframes fx-sheen {
+  0%, 35% { background-position: 100% 0, 0 0; }
+  100% { background-position: 0% 0, 0 0; }
+}
+
+/* 2. Smooth reveal: fade up, compositor only. Used on the page-hero title, eyebrow and lede (staggered with --fx-rise-delay).
+   It is pure CSS, so it plays from the first paint and cannot move anything else: translate does not affect layout. */
+.fx-rise {
+  animation: fx-rise 600ms var(--fx-ease) var(--fx-rise-delay, 0ms) both;
+}
+@keyframes fx-rise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* 3. Logo radiance sweep: a masked highlight crosses the logo lettering every 8 s (1.3 s sweep, then rest) and again,
+   at once, when the pointer rests on the logo. The logo file itself is the mask, so light only falls on the lettering. */
+.logo-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-image: var(--logo-mask);
+  mask-image: var(--logo-mask);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  /* Metallic band: bright core with brand-colour flanks. */
+  background-image: linear-gradient(
+    105deg,
+    transparent 0%,
+    transparent 40%,
+    var(--sheen-edge, rgb(38 214 150 / 0.85)) 46%,
+    var(--sheen-core, rgb(222 255 241 / 0.98)) 50%,
+    var(--sheen-edge, rgb(38 214 150 / 0.85)) 54%,
+    transparent 60%,
+    transparent 100%
+  );
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  background-repeat: no-repeat;
+  animation: logo-sweep 8s ease-in-out 1.6s infinite;
+}
+.logo-sheen:hover::after {
+  animation: logo-sweep-once 1.1s cubic-bezier(0.4, 0, 0.2, 1) 1 both;
+}
+/* On the dark footer the lettering is white, so the band is a deeper emerald with a mint core. */
+.logo-sheen[data-tone="dark"]::after {
+  --sheen-edge: rgb(20 170 118 / 0.9);
+  --sheen-core: rgb(150 255 215 / 0.95);
+}
+@keyframes logo-sweep {
+  0%, 84% { background-position: 100% 0; }
+  100% { background-position: 0% 0; }
+}
+@keyframes logo-sweep-once {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+
+/* 4. Price flash: when a live number changes, a tinted copy of it sits on top and fades out with its glow over 400 ms.
+   The glow (text-shadow) is painted once; only opacity and transform move, so it stays on the GPU. The copy is
+   absolutely positioned inside the number's own box, so the table cell never changes size. Used by <FlashValue>. */
+.fx-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  color: var(--_flash);
+  text-shadow: 0 0 6px var(--_flash), 0 0 16px var(--_flash-soft);
+  animation: fx-flash 400ms ease-out both;
+  will-change: opacity, transform;
+}
+.fx-flash[data-dir="up"] {
+  --_flash: #34d399;
+  --_flash-soft: rgb(52 211 153 / 0.7);
+}
+.fx-flash[data-dir="down"] {
+  --_flash: #ff7b7b;
+  --_flash-soft: rgb(255 123 123 / 0.7);
+}
+@keyframes fx-flash {
+  from { opacity: 1; transform: scale(1.06); }
+  to { opacity: 0; transform: scale(1); }
+}
+
+/* 5. Kinetic weight: the label gets heavier on hover or keyboard focus. Two copies share one grid cell: the visible
+   one changes weight, the hidden "ghost" is always at the heaviest weight, so the box (and everything around it) is
+   sized once and never moves. Font weight is a paint-level change, not a GPU one, so use it on short labels only. */
+.fx-kinetic {
+  display: inline-grid;
+  justify-items: center;
+  contain: layout;
+}
+.fx-kinetic-block {
+  display: grid;
+  justify-items: start;
+}
+.fx-kinetic > * {
+  grid-area: 1 / 1;
+}
+.fx-kinetic-live {
+  font-weight: var(--fx-weight-from, 700);
+  transition: font-weight 320ms var(--fx-ease);
+}
+.fx-kinetic-ghost {
+  font-weight: var(--fx-weight-to, 850);
+  visibility: hidden;
+  user-select: none;
+  pointer-events: none;
+}
+a:is(:hover, :focus-visible) .fx-kinetic-live,
+button:is(:hover, :focus-visible) .fx-kinetic-live,
+[data-kinetic-host]:is(:hover, :focus-visible, :focus-within) .fx-kinetic-live {
+  font-weight: var(--fx-weight-to, 850);
+}
+
+/* 6. Scroll entrances. Text and cards that wait below the screen arrive once, as they scroll into view. <FxScroll> adds
+   html.fx-js and marks each data-fx element data-in when it is seen; elements already on screen at load are data-seen and
+   are never touched. Without .fx-js (no script, reduced motion) everything is simply visible. Only opacity, transform and
+   filter move, so nothing can shift the layout. The animations have only a "from" keyframe and no fill after the end, so
+   the element returns to its own styles (hover effects, colours) when it finishes. */
+/* Heading words (the same reveal as the home hero lines): every word sits in a mask (.fx-m) and rises out of its lower edge,
+   one after another. The mask is a clip-path that exists only while the animation runs (it is animated, not fixed), so
+   nothing is cut off afterwards and the box never changes size. The mask reaches 0.12em above and 0.28em below the line so
+   capitals, accents and descenders (g, y, p) are never trimmed. */
+.fx-m {
+  display: inline-block;
+}
+.fx-w {
+  display: block;
+}
+.fx-js [data-fx="words"]:not([data-in]):not([data-seen]) .fx-m {
+  clip-path: inset(-0.12em -0.1em -0.28em -0.1em);
+}
+.fx-js [data-fx="words"]:not([data-in]):not([data-seen]) .fx-w {
+  transform: translate3d(0, 140%, 0);
+}
+.fx-js [data-fx="words"]:not([data-in]):not([data-seen]) .fx-ws {
+  opacity: 0;
+  filter: blur(6px);
+}
+[data-fx="words"][data-in] .fx-m {
+  animation: fx-mask calc(900ms + var(--i, 0) * 55ms) linear backwards;
+}
+[data-fx="words"][data-in] .fx-w {
+  animation: fx-word 800ms var(--fx-ease) calc(var(--i, 0) * 55ms) backwards;
+}
+[data-fx="words"][data-in] .fx-ws {
+  animation: fx-word-soft 720ms var(--fx-ease) calc(var(--i, 0) * 55ms) backwards;
+}
+@keyframes fx-mask {
+  from, to { clip-path: inset(-0.12em -0.1em -0.28em -0.1em); }
+}
+@keyframes fx-word {
+  from { transform: translate3d(0, 140%, 0); }
+}
+@keyframes fx-word-soft {
+  from { opacity: 0; filter: blur(6px); }
+}
+
+/* The same word-by-word reveal for page titles, but on load and in plain CSS (no script): the first paint already has it. */
+[data-fx="words-load"] .fx-m {
+  animation: fx-mask calc(800ms + var(--i, 0) * 45ms) linear backwards;
+}
+[data-fx="words-load"] .fx-w {
+  animation: fx-word 650ms var(--fx-ease) calc(40ms + var(--i, 0) * 45ms) backwards;
+}
+[data-fx="words-load"] .fx-ws {
+  animation: fx-word-soft 600ms var(--fx-ease) calc(40ms + var(--i, 0) * 45ms) backwards;
+}
+
+/* A whole heading or line that rises out of a mask in one piece (plain <h2> headings are tagged this way automatically). */
+.fx-js [data-fx="rise"]:not([data-in]):not([data-seen]) {
+  clip-path: inset(100% -0.1em -0.3em -0.1em);
+  transform: translate3d(0, 0.6em, 0);
+}
+[data-fx="rise"][data-in] {
+  animation: fx-rise-mask 850ms var(--fx-ease) 100ms backwards;
+}
+@keyframes fx-rise-mask {
+  from { clip-path: inset(100% -0.1em -0.3em -0.1em); transform: translate3d(0, 0.6em, 0); }
+  to { clip-path: inset(-0.12em -0.1em -0.3em -0.1em); transform: translate3d(0, 0, 0); }
+}
+[data-fx="wipe-load"] {
+  animation: fx-wipe 700ms var(--fx-ease) backwards;
+}
+[data-fx="wipe-load"] > svg {
+  animation: fx-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 140ms backwards;
+}
+
+/* Eyebrow label: the text is wiped in from the left and its icon pops. */
+.fx-js [data-fx="wipe"]:not([data-in]):not([data-seen]) {
+  clip-path: inset(0 100% 0 0);
+}
+[data-fx="wipe"][data-in] {
+  animation: fx-wipe 700ms var(--fx-ease) backwards;
+}
+[data-fx="wipe"][data-in] > svg {
+  animation: fx-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 140ms backwards;
+}
+@keyframes fx-wipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes fx-pop {
+  from { opacity: 0; transform: scale(0.3) rotate(-25deg); }
+}
+
+/* Intro paragraph: sharpens into focus while it rises a little. */
+.fx-js [data-fx="blur"]:not([data-in]):not([data-seen]) {
+  opacity: 0;
+  filter: blur(8px);
+  transform: translate3d(0, 10px, 0);
+}
+[data-fx="blur"][data-in] {
+  animation: fx-blur 800ms var(--fx-ease) 120ms backwards;
+}
+@keyframes fx-blur {
+  from { opacity: 0; filter: blur(8px); transform: translate3d(0, 10px, 0); }
+}
+
+/* Lists and cards: the children rise in one after another (80 ms apart); a divider line (<hr>) draws itself from the left. */
+.fx-js [data-fx="stagger"]:not([data-in]):not([data-seen]) > * {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+}
+.fx-js [data-fx="stagger"]:not([data-in]):not([data-seen]) > hr {
+  opacity: 1;
+  transform: scaleX(0);
+}
+[data-fx="stagger"] > hr {
+  transform-origin: left center;
+}
+[data-fx="stagger"][data-in] > * {
+  animation: fx-item 650ms var(--fx-ease) calc(var(--fx-n, 0) * 80ms) backwards;
+}
+[data-fx="stagger"][data-in] > hr {
+  animation-name: fx-draw;
+}
+@keyframes fx-item {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+}
+@keyframes fx-draw {
+  from { transform: scaleX(0); }
+}
+[data-fx="stagger"] > :nth-child(2) { --fx-n: 1; }
+[data-fx="stagger"] > :nth-child(3) { --fx-n: 2; }
+[data-fx="stagger"] > :nth-child(4) { --fx-n: 3; }
+[data-fx="stagger"] > :nth-child(5) { --fx-n: 4; }
+[data-fx="stagger"] > :nth-child(6) { --fx-n: 5; }
+[data-fx="stagger"] > :nth-child(7) { --fx-n: 6; }
+[data-fx="stagger"] > :nth-child(8) { --fx-n: 7; }
+[data-fx="stagger"] > :nth-child(n + 9) { --fx-n: 8; }
+
+/* 7. Link underlines. The line grows in from the left on hover or keyboard focus and leaves to the right. It is a
+   transform on its own pseudo-element, so the link never changes size. .fx-navlink: the header menu (the line stays
+   while its drop-down is open). .fx-flink: footer links, which also slide 4 px. */
+.fx-navlink {
+  position: relative;
+}
+.fx-navlink::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.3rem;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #0e7351, #0e7490);
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 380ms var(--fx-ease);
+  pointer-events: none;
+}
+.fx-navlink:is(:hover, :focus-visible)::after,
+.group:is(:hover, :focus-within) > .fx-navlink::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+.fx-flink {
+  position: relative;
+  display: inline-block;
+  transition: transform 320ms var(--fx-ease), color 200ms ease;
+}
+.fx-flink::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -3px;
+  height: 1px;
+  background: linear-gradient(90deg, #26c48c, #22d3ee);
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 380ms var(--fx-ease);
+  pointer-events: none;
+}
+.fx-flink:is(:hover, :focus-visible) {
+  transform: translate3d(4px, 0, 0);
+}
+.fx-flink:is(:hover, :focus-visible)::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+/* 8. Button shine: a soft band of light crosses the pill once on hover or focus (a transform on a pseudo-element). */
+.fx-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.fx-shine::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.42) 50%, transparent 65%);
+  transform: translate3d(-130%, 0, 0);
+}
+.fx-shine:is(:hover, :focus-visible)::before {
+  animation: fx-shine 850ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes fx-shine {
+  from { transform: translate3d(-130%, 0, 0); }
+  to { transform: translate3d(130%, 0, 0); }
+}
+
+/* 9. Fill sweep: on hover a card title is re-coloured from left to right (emerald-dark over its own colour). Used with
+   <Kinetic className="fx-fill">, together with the weight shift. The card needs a hover host: a link, or data-kinetic-host. */
+.fx-fill .fx-kinetic-live {
+  background-image: linear-gradient(90deg, var(--color-emerald-dark, #0e7351) 0 50%, currentColor 50% 100%);
+  background-size: 200% 100%;
+  background-position: 100% 0;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  transition: font-weight 320ms var(--fx-ease), background-position 600ms var(--fx-ease);
+}
+a:is(:hover, :focus-visible) .fx-fill .fx-kinetic-live,
+[data-kinetic-host]:is(:hover, :focus-within) .fx-fill .fx-kinetic-live {
+  background-position: 0 0;
+}
+[data-kinetic-host]:is(:hover, :focus-within) .fx-kinetic-live {
+  font-weight: var(--fx-weight-to, 850);
+}
+
+::selection {
+  background: rgb(38 196 140 / 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-accent { animation: none; background-position: 100% 0, 0 0; }
+  .fx-rise { animation: none; }
+  .logo-sheen::after { animation: none; display: none; }
+  .fx-flash { display: none; }
+  .fx-kinetic-live { transition: none; }
+  [data-fx][data-in], [data-fx][data-in] > *, [data-fx][data-in] .fx-m, [data-fx][data-in] .fx-w, [data-fx][data-in] .fx-ws { animation: none; }
+  [data-fx="words-load"] .fx-m, [data-fx="words-load"] .fx-w, [data-fx="words-load"] .fx-ws, [data-fx="wipe-load"], [data-fx="wipe-load"] > svg { animation: none; }
+  .fx-shine::before { display: none; }
+  .fx-flink { transition: none; }
+  .fx-flink:is(:hover, :focus-visible) { transform: none; }
+  .fx-navlink::after, .fx-flink::after { transition: none; }
+  .fx-fill .fx-kinetic-live { transition: none; }
+}
+@media (forced-colors: active), print {
+  .fx-accent { background: none; -webkit-text-fill-color: currentColor; animation: none; }
+  .logo-sheen::after, .fx-flash { display: none; }
+  .fx-shine::before { display: none; }
+  .fx-fill .fx-kinetic-live { background: none; -webkit-text-fill-color: currentColor; }
+  .fx-navlink::after, .fx-flink::after { background: currentColor; }
+}
+@media print {
+  [data-fx="words"] .fx-m, [data-fx="words"] .fx-w, [data-fx="words"] .fx-ws, [data-fx="words-load"] .fx-m, [data-fx="words-load"] .fx-w, [data-fx="stagger"] > *, [data-fx="blur"], [data-fx="rise"], [data-fx="wipe"] { opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; animation: none !important; }
+}
+
+/* ---- Pop-up ads (components/popup-ads.tsx). Reduced motion: the global rule above shortens every animation to nothing. ---- */
+@keyframes ad-slide-up {
+  from { opacity: 0; transform: translateY(1.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ad-pop {
+  from { opacity: 0; transform: translateY(0.75rem) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes ad-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* A soft green ring that breathes twice to say "this is new", then stops. */
+@keyframes ad-ring {
+  0%, 100% { box-shadow: 0 22px 50px -18px rgb(19 39 32 / 0.28), 0 0 0 0 rgb(38 196 140 / 0); }
+  50% { box-shadow: 0 22px 50px -18px rgb(19 39 32 / 0.28), 0 0 0 6px rgb(38 196 140 / 0.35); }
+}
+.ad-slide-up { animation: ad-slide-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ad-slide-up.ad-ring { animation: ad-slide-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both, ad-ring 1.8s ease-in-out 0.6s 2; }
+.ad-pop { animation: ad-pop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ad-fade { animation: ad-fade 0.25s ease-out both; }
+/* The phone bottom bar sits where the chat button is, so the button moves up while the bar is open. */
+@media (max-width: 639px) {
+  html[data-ad-bar] [data-agent-chat] { bottom: 9.5rem; }
+}
+@media print {
+  .ad-slide-up, .ad-pop, .ad-fade { display: none !important; }
+}

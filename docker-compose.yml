@@ -1,0 +1,23 @@
+# Local development database. Start it with:  docker compose up -d db
+# Data lives in the named volume "site_pgdata" and survives restarts.
+# NEVER run "docker compose down -v": the -v deletes the volume, which means ALL of your data.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: site
+      POSTGRES_PASSWORD: site_dev_password   # development only; use a strong secret on a real server
+      POSTGRES_DB: site
+    ports:
+      - "127.0.0.1:5432:5432"                # reachable from this computer only
+    volumes:
+      - site_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U site -d site"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  site_pgdata:

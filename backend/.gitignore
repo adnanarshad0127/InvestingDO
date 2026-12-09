@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.auth_secret
+*.db
+.pytest_cache/
+leads-export.csv
+members-export.csv
+check-news.log
