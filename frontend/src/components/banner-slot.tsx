@@ -29,7 +29,7 @@ function Content({ content, name }: { content: BannerContent; name: string }) {
       </>
     );
     return content.href ? (
-      <a href={content.href} target="_blank" rel={BROKER_LINK_REL} className="inline-block">
+      <a href={content.href} target="_blank" rel={BROKER_LINK_REL} aria-label={`${content.altText} (advertisement, opens in a new tab)`} className="inline-block">
         {img}
       </a>
     ) : (

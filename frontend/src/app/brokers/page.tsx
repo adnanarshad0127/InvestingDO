@@ -19,8 +19,8 @@ import { AFFILIATE_DISCLOSURE } from "@/lib/site-config";
 // Brokers come from the database; the data is cached for an hour and refreshed when an admin saves.
 export const dynamic = "force-dynamic";
 
-const TITLE = "Compare forex and CFD brokers";
-const DESCRIPTION = "Compare forex and CFD brokers side by side: costs, regulation, platforms, deposits and bonuses, with the terms shown up front.";
+const TITLE = "Compare Forex and CFD Brokers Side by Side";
+const DESCRIPTION = "Compare forex and CFD brokers side by side on costs, regulation, platforms, minimum deposits and bonuses, with the terms shown up front.";
 
 export const metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/brokers" });
 

@@ -38,7 +38,7 @@ function StripLogo({ b }: { b: RibbonBroker }) {
         className="inline-flex shrink-0 items-center gap-3 overflow-hidden rounded-xl bg-white opacity-70 grayscale transition duration-300 group-hover/broker:opacity-100 group-hover/broker:grayscale-0 group-focus-visible/broker:opacity-100 group-focus-visible/broker:grayscale-0"
         style={{ height: u(LOGO_HEIGHT), paddingLeft: u(LOGO_PAD), paddingRight: u(LOGO_PAD + 8) }}
       >
-        <Image src={logo.src} alt="" width={logo.w} height={logo.h} unoptimized loading="eager" className="shrink-0 object-contain" style={{ width: u(icon), height: u(icon) }} />
+        <Image src={logo.src} alt="" width={logo.w} height={logo.h} unoptimized loading="eager" fetchPriority="low" className="shrink-0 object-contain" style={{ width: u(icon), height: u(icon) }} />
         <span className="flex flex-col justify-center font-display leading-none" style={{ color: namemark.color }} aria-hidden="true">
           <span className="whitespace-nowrap" style={{ fontSize: u(Math.round(LOGO_HEIGHT * 0.38)), fontWeight: namemark.weight, letterSpacing: `${namemark.tracking}em` }}>
             {namemark.main}
@@ -60,7 +60,7 @@ function StripLogo({ b }: { b: RibbonBroker }) {
         style={{ width: u(width), height: u(LOGO_HEIGHT), padding: u(LOGO_PAD) }}
       >
         {/* eager: a logo that has not loaded yet would show as an empty box when the strip slides it into view */}
-        <Image src={logo.src} alt="" width={logo.w} height={logo.h} unoptimized loading="eager" className="h-full w-full object-contain" />
+        <Image src={logo.src} alt="" width={logo.w} height={logo.h} unoptimized loading="eager" fetchPriority="low" className="h-full w-full object-contain" />
       </span>
     );
   }

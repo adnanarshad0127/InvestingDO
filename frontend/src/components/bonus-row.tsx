@@ -24,7 +24,19 @@ const PREVIEW_TERMS = 2;
  * Used on the Bonuses page and in the "Promotions" section of each broker's review page
  * (`showBroker` off there: the broker is already the subject of the page).
  */
-export function BonusRow({ b, showBroker = true, defaultOpen = false }: { b: Bonus; showBroker?: boolean; defaultOpen?: boolean }) {
+export function BonusRow({
+  b,
+  showBroker = true,
+  defaultOpen = false,
+  headingLevel = 3,
+}: {
+  b: Bonus;
+  showBroker?: boolean;
+  defaultOpen?: boolean;
+  /** 2 on the Bonuses page (the rows sit directly under the page's h1), 3 inside a broker review (under its "promotions" h2). */
+  headingLevel?: 2 | 3;
+}) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   const [open, setOpen] = useState(defaultOpen);
   const panelId = useId();
   const checked = checkedStatus(b.last_verified_on);
@@ -35,7 +47,7 @@ export function BonusRow({ b, showBroker = true, defaultOpen = false }: { b: Bon
 
   return (
     <article className="overflow-hidden rounded-xl border border-sage-deep bg-white shadow-soft">
-      <h3>
+      <Heading>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -70,53 +82,54 @@ export function BonusRow({ b, showBroker = true, defaultOpen = false }: { b: Bon
           </span>
           <ChevronDown className={cn("h-5 w-5 shrink-0 text-muted transition-transform", open && "rotate-180")} aria-hidden="true" />
         </button>
-      </h3>
+      </Heading>
 
-      {open && (
-        <div id={panelId} className="border-t border-line px-4 pb-5 pt-4 sm:px-5">
-          {b.summary && <p className="max-w-3xl text-sm leading-relaxed text-muted">{b.summary}</p>}
-          {b.terms.length > 0 && (
-            <dl className="mt-4 grid gap-x-10 md:grid-cols-2">
-              {b.terms.map((t) => (
-                <div key={t.label} className="border-b border-line py-2.5 text-sm">
-                  <dt className="text-xs text-muted">{t.label}</dt>
-                  <dd className="mt-0.5 font-medium text-ink">{t.value}</dd>
-                </div>
-              ))}
-            </dl>
+      {/* Always in the page, only hidden while closed: the summary, the conditions and the links are then part of the
+          HTML that search engines read, instead of existing only after a click. */}
+      <div id={panelId} hidden={!open} className="border-t border-line px-4 pb-5 pt-4 sm:px-5">
+        {b.summary && <p className="max-w-3xl text-sm leading-relaxed text-muted">{b.summary}</p>}
+        {b.terms.length > 0 && (
+          <dl className="mt-4 grid gap-x-10 md:grid-cols-2">
+            {b.terms.map((t) => (
+              <div key={t.label} className="border-b border-line py-2.5 text-sm">
+                <dt className="text-xs text-muted">{t.label}</dt>
+                <dd className="mt-0.5 font-medium text-ink">{t.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+          {b.broker_slug && b.apply_available && (
+            <ApplyButton slug={b.broker_slug} name={b.broker_name} source="bonus" detail={b.headline} className="px-5 py-2.5">
+              Claim offer
+            </ApplyButton>
           )}
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
-            {b.broker_slug && b.apply_available && (
-              <ApplyButton slug={b.broker_slug} name={b.broker_name} source="bonus" className="px-5 py-2.5">
-                Claim offer
-              </ApplyButton>
-            )}
-            {showBroker && b.broker_slug && (
-              <Link href={`/brokers/${b.broker_slug}`} className="text-sm font-semibold text-emerald-dark underline-offset-4 hover:underline">
-                Read review
-              </Link>
-            )}
-            {b.source_url && (
-              <a
-                href={b.source_url}
-                target="_blank"
-                rel="noopener nofollow"
-                className="inline-flex items-center gap-1.5 text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
-              >
-                Offer terms <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            )}
-            <p className="text-xs text-muted sm:ml-auto sm:text-right" suppressHydrationWarning>
-              {expiry ? (
-                <span className={expiry.urgent || expiry.ended ? "font-semibold text-ink" : undefined}>
-                  {expiry.text} ({expiresOn}){expiry.ended ? ". Check the broker's site for what replaced it" : ""}.{" "}
-                </span>
-              ) : null}
-              {checked.text}.
-            </p>
-          </div>
+          {showBroker && b.broker_slug && (
+            <Link href={`/brokers/${b.broker_slug}`} aria-label={`Read review: ${b.broker_name}`} className="text-sm font-semibold text-emerald-dark underline-offset-4 hover:underline">
+              Read review
+            </Link>
+          )}
+          {b.source_url && (
+            <a
+              href={b.source_url}
+              target="_blank"
+              rel="noopener nofollow"
+              aria-label={`Offer terms: ${b.headline} (opens in a new tab)`}
+              className="inline-flex items-center gap-1.5 text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
+            >
+              Offer terms <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          )}
+          <p className="text-xs text-muted sm:ml-auto sm:text-right" suppressHydrationWarning>
+            {expiry ? (
+              <span className={expiry.urgent || expiry.ended ? "font-semibold text-ink" : undefined}>
+                {expiry.text} ({expiresOn}){expiry.ended ? ". Check the broker's site for what replaced it" : ""}.{" "}
+              </span>
+            ) : null}
+            {checked.text}.
+          </p>
         </div>
-      )}
+      </div>
     </article>
   );
 }

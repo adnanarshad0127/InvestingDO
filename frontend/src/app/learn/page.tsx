@@ -14,7 +14,7 @@ import { assetClasses } from "@/data/learn";
 import { BASE_URL, RISK_WARNING } from "@/lib/site-config";
 
 const DESCRIPTION = "A free five-chapter course in forex and CFD trading: the basics, how markets move, reading charts, risk management and how to choose a broker.";
-export const metadata = pageMetadata({ title: "Learn to trade: free course", description: DESCRIPTION, path: "/learn" });
+export const metadata = pageMetadata({ title: "Learn Forex and CFD Trading: Free Course", description: DESCRIPTION, path: "/learn" });
 
 export default function LearnPage() {
   return (

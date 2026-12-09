@@ -6,8 +6,8 @@ import { pageMetadata, pageSchema } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-const DESCRIPTION = "Futures prices for stock indices, energy, metals and agriculture, grouped and updated through the day.";
-export const metadata = pageMetadata({ title: "Futures: indices, energy and metals", description: DESCRIPTION, path: "/futures" });
+const DESCRIPTION = "Futures prices for stock indices, energy, metals and agriculture, grouped by market and updated through the day, with each contract's price and daily change.";
+export const metadata = pageMetadata({ title: "Futures Prices: Indices, Energy and Metals", description: DESCRIPTION, path: "/futures" });
 
 export default async function FuturesPage() {
   const res = await getMarketSafe<FuturesData>("futures");

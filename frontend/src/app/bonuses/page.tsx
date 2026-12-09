@@ -15,8 +15,8 @@ import { AFFILIATE_DISCLOSURE } from "@/lib/site-config";
 // Offers come from the database (cached 5 minutes; edit them at /admin/bonuses).
 export const dynamic = "force-dynamic";
 
-const TITLE = "Broker bonuses and promotions";
-const DESCRIPTION = "Broker deposit bonuses, welcome offers, cashback and referral rewards, read from each broker's own site and listed next to the conditions you need to know before claiming.";
+const TITLE = "Broker Bonuses and Promotions Compared";
+const DESCRIPTION = "Broker deposit bonuses, welcome offers and cashback, read from each broker's own site and listed next to the conditions to check before you claim.";
 
 export const metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/bonuses" });
 

@@ -14,8 +14,9 @@ import { SampleBadge } from "@/components/sample-badge";
 import { SectionHeading } from "@/components/section-heading";
 import { ApiError, getBonusesSafe, getBroker, getBrokers, type Broker } from "@/lib/api";
 import { brokerFaq } from "@/lib/broker-faq";
-import { costRows, formatDate, overviewRows } from "@/lib/broker-format";
+import { costRows, formatDate, overviewRows, pairSlug } from "@/lib/broker-format";
 import { brokerSchemaItems } from "@/lib/broker-schema";
+import { brokerDescription, brokerTitle } from "@/lib/broker-seo";
 import { pageMetadata, pageSchema } from "@/lib/seo";
 import { AFFILIATE_DISCLOSURE, RISK_WARNING } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
@@ -36,18 +37,21 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const b = await load(slug).catch(() => null);
   if (!b) return { title: "Broker not found", robots: { index: false } };
   return pageMetadata({
-    title: `${b.name} review`,
-    description: b.tagline ? `${b.name} review: ${b.tagline} Costs, regulation, platforms and deposits explained.` : `${b.name} review: costs, regulation, platforms, deposits and withdrawals explained.`,
+    title: brokerTitle(b.name),
+    description: brokerDescription(b),
     path: `/brokers/${b.slug}`,
     noindex: b.is_sample,
     type: "article",
+    // Only the date shown on the page ("Last reviewed ...") is ever used. Nothing is invented when it is empty.
+    publishedTime: b.reviewed_on,
+    modifiedTime: b.reviewed_on,
   });
 }
 
 function KeyValueTable({ title, rows }: { title: string; rows: { label: string; value: string }[] }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-soft">
-      <h3 className="bg-forest px-6 py-4 font-display text-base font-bold text-white">{title}</h3>
+      <h2 className="bg-forest px-6 py-4 font-display text-base font-bold text-white">{title}</h2>
       <dl>
         {rows.map((r, i) => (
           <div key={r.label} className={cn("grid grid-cols-[1.1fr_1fr] gap-4 px-6 py-3.5 text-sm", i % 2 ? "bg-sage/60" : "bg-white")}>
@@ -90,8 +94,10 @@ export default async function BrokerReviewPage({ params }: { params: Promise<{ s
         data={pageSchema({
           type: "Article",
           name: TITLE,
-          description: b.tagline || `${b.name} review`,
+          description: brokerDescription(b),
           path: `/brokers/${b.slug}`,
+          dates: { published: b.reviewed_on, modified: b.reviewed_on },
+          authorName: b.reviewer_name || null,
           crumbs: [
             { name: "Home", path: "/" },
             { name: "Brokers", path: "/brokers" },
@@ -257,10 +263,19 @@ export default async function BrokerReviewPage({ params }: { params: Promise<{ s
                 ) : (
                   <>These details are not yet date-checked. Confirm every figure on {b.name}&apos;s own site before you deposit. </>
                 )}
-                {b.reviewer_name && <>Reviewed by {b.reviewer_name}.</>}
+                {b.reviewer_name && <>Reviewed by {b.reviewer_name}. </>}
+                See{" "}
+                <Link href="/brokers#how-we-compare" className="font-semibold text-emerald-dark underline-offset-4 hover:underline">
+                  how we compare brokers
+                </Link>
+                .
               </p>
               <p>
-                <strong className="text-ink">Affiliate disclosure:</strong> {AFFILIATE_DISCLOSURE}
+                <strong className="text-ink">Affiliate disclosure:</strong> {AFFILIATE_DISCLOSURE}{" "}
+                <Link href="/disclosure" className="font-semibold text-emerald-dark underline-offset-4 hover:underline">
+                  Read the full disclosure
+                </Link>
+                .
               </p>
               <p>
                 <strong className="text-ink">Risk warning:</strong> {RISK_WARNING}
@@ -273,7 +288,7 @@ export default async function BrokerReviewPage({ params }: { params: Promise<{ s
               <div className="rounded-2xl bg-forest p-7 text-white">
                 <p className="font-display text-xl font-bold">Ready to open an account?</p>
                 <p className="mt-2 text-sm text-white/70">You will go to {b.name}&apos;s own site. Read their terms and risk warning first.</p>
-                <ApplyButton slug={b.slug} name={b.name} source="review-side" className="mt-5 w-full">
+                <ApplyButton slug={b.slug} name={b.name} source="review-side" detail="sidebar" className="mt-5 w-full">
                   Open account
                 </ApplyButton>
               </div>
@@ -283,17 +298,30 @@ export default async function BrokerReviewPage({ params }: { params: Promise<{ s
               <div className="rounded-2xl border border-line bg-white p-6">
                 <h2 className="font-display text-lg font-bold">Compare with</h2>
                 <ul className="mt-3 space-y-2">
-                  {others.slice(0, 6).map((o) => {
-                    const [x, y] = [b.slug, o.slug].sort();
-                    return (
-                      <li key={o.slug}>
-                        <Link href={`/brokers/compare/${x}-vs-${y}`} className="text-sm font-semibold text-emerald-dark underline-offset-4 hover:underline">
-                          {b.name} vs {o.name}
-                        </Link>
-                      </li>
-                    );
-                  })}
+                  {others.slice(0, 6).map((o) => (
+                    <li key={o.slug}>
+                      <Link href={`/brokers/compare/${pairSlug(b.slug, o.slug)}`} className="text-sm font-semibold text-emerald-dark underline-offset-4 hover:underline">
+                        {b.name} vs {o.name}
+                      </Link>
+                    </li>
+                  ))}
                 </ul>
+                {/* The rest sit in a native <details>: they are in the page's HTML (so every comparison has a normal link
+                    pointing to it) and stay out of the way until someone opens the list. */}
+                {others.length > 6 && (
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-sm font-semibold text-muted hover:text-ink">More comparisons</summary>
+                    <ul className="mt-3 space-y-2">
+                      {others.slice(6).map((o) => (
+                        <li key={o.slug}>
+                          <Link href={`/brokers/compare/${pairSlug(b.slug, o.slug)}`} className="text-sm font-semibold text-emerald-dark underline-offset-4 hover:underline">
+                            {b.name} vs {o.name}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
               </div>
             )}
           </aside>

@@ -7,6 +7,9 @@ import { BASE_URL } from "@/lib/site-config";
 
 export const dynamic = "force-dynamic";
 
+// lastModified is only ever a date that is real and shown on the page: a broker's "Last reviewed" date. Pages without such a
+// date (the hubs, lessons, modules) carry no lastModified at all, because a made-up "today" teaches Google to ignore the field.
+
 // /news is left out on purpose: the page is noindex (see app/news/page.tsx). Add it back together with removing `noindex` there.
 const STATIC: { path: string; priority: number; freq: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
   { path: "", priority: 1, freq: "daily" },
@@ -37,13 +40,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const m of MODULES) urls.push({ url: `${BASE_URL}/academy/${m.id}`, changeFrequency: "monthly", priority: 0.7 });
 
   for (const b of brokers) {
-    urls.push({ url: `${BASE_URL}/brokers/${b.slug}`, lastModified: b.reviewed_on ?? undefined, changeFrequency: "weekly", priority: 0.8 });
+    urls.push({ url: `${BASE_URL}/brokers/${b.slug}`, ...(b.reviewed_on ? { lastModified: b.reviewed_on } : {}), changeFrequency: "weekly", priority: 0.8 });
   }
   // Every pair of listed brokers has a comparison page (alphabetical order is the canonical one).
+  // Its date is the later of the two reviews, and only when both brokers have one.
+  const reviewed = new Map(brokers.map((b) => [b.slug, b.reviewed_on]));
   const slugs = brokers.map((b) => b.slug).sort();
   for (let i = 0; i < slugs.length; i++) {
     for (let j = i + 1; j < slugs.length; j++) {
-      urls.push({ url: `${BASE_URL}/brokers/compare/${pairSlug(slugs[i], slugs[j])}`, changeFrequency: "weekly", priority: 0.5 });
+      const da = reviewed.get(slugs[i]);
+      const db = reviewed.get(slugs[j]);
+      const lastModified = da && db ? (da > db ? da : db) : undefined;
+      urls.push({ url: `${BASE_URL}/brokers/compare/${pairSlug(slugs[i], slugs[j])}`, ...(lastModified ? { lastModified } : {}), changeFrequency: "weekly", priority: 0.5 });
     }
   }
   return urls;

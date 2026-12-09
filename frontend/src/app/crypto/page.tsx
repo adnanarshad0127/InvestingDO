@@ -8,7 +8,7 @@ import { TvCryptoHeatmap, TvCryptoScreener } from "@/components/market/tv-panels
 import { pageMetadata, pageSchema } from "@/lib/seo";
 
 const DESCRIPTION = "A one-month crypto heat map of the biggest coins and a market table ranked by market cap, with prices, 24-hour volume and price change.";
-export const metadata = pageMetadata({ title: "Crypto: one-month heat map and top coins", description: DESCRIPTION, path: "/crypto" });
+export const metadata = pageMetadata({ title: "Crypto Heat Map and Top Coins by Market Cap", description: DESCRIPTION, path: "/crypto" });
 
 export default function CryptoPage() {
   return (

@@ -27,7 +27,7 @@ Live charts and price panels load from TradingView, so they need an internet con
 | Academy lessons and quizzes | `src/content/academy/*.ts` |
 | "What can you trade?" cards | `src/data/learn.ts` |
 | Telegram, WhatsApp, Instagram, TikTok, YouTube links (hidden while empty) | `src/config/channels.ts` |
-| Real domain for the sitemap and share tags | set `NEXT_PUBLIC_SITE_URL` before `npm run build` |
+| Real domain for the sitemap and share tags | set `NEXT_PUBLIC_SITE_URL` before `npm run build` (the build stops if it is missing or a test address; `npm run build:local` skips the rule for a test on your own computer) |
 | Colours | the `@theme` block at the top of `src/app/globals.css` |
 | Photos | `public/images/` |
 

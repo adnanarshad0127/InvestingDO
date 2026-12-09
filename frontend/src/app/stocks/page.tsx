@@ -11,7 +11,7 @@ import { pageMetadata, pageSchema } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 const DESCRIPTION = "Top gainers and losers, most active stocks, 52-week highs and lows, a one-month S&P 500 heat map, sector performance and upcoming earnings.";
-export const metadata = pageMetadata({ title: "Stocks: movers, sectors and earnings", description: DESCRIPTION, path: "/stocks" });
+export const metadata = pageMetadata({ title: "Stock Market Movers, Sectors and Earnings", description: DESCRIPTION, path: "/stocks" });
 
 export default async function StocksPage() {
   const res = await getMarketSafe<StocksData>("stocks");

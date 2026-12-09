@@ -72,7 +72,7 @@ export function BonusBoard({ bonuses }: { bonuses: Bonus[] }) {
       {/* The key forces the rows to start closed again (or open, for a single broker) whenever the filter changes. */}
       <div key={`${filter}|${broker}`} className="mt-2 space-y-2.5 lg:mt-0">
         {shown.map((b) => (
-          <BonusRow key={b.id} b={b} defaultOpen={Boolean(broker) && shown.length <= 3} />
+          <BonusRow key={b.id} b={b} headingLevel={2} defaultOpen={Boolean(broker) && shown.length <= 3} />
         ))}
       </div>
 

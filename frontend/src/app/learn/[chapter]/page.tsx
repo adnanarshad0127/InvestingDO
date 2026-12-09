@@ -7,7 +7,7 @@ import { LessonBlocks } from "@/components/academy/lesson-blocks";
 import { ChapterProgress, MarkReadButton } from "@/components/academy/progress";
 import { Quiz } from "@/components/academy/quiz";
 import { ACADEMY, getChapter, readingMinutes } from "@/content/academy";
-import { pageMetadata, pageSchema } from "@/lib/seo";
+import { buildDescription, pageMetadata, pageSchema, pickTitle } from "@/lib/seo";
 import { RISK_WARNING } from "@/lib/site-config";
 
 export const dynamicParams = false;
@@ -18,7 +18,11 @@ type Props = { params: Promise<{ chapter: string }> };
 export async function generateMetadata({ params }: Props) {
   const c = getChapter((await params).chapter);
   if (!c) return {};
-  return pageMetadata({ title: `${c.title}: free lesson`, description: c.description, path: `/learn/${c.id}` });
+  return pageMetadata({
+    title: pickTitle([`${c.title}: free trading lesson`, `${c.title}: free lesson`]),
+    description: buildDescription([c.description, "Free lesson with a quiz.", "Includes a quiz."]),
+    path: `/learn/${c.id}`,
+  });
 }
 
 export default async function ChapterPage({ params }: Props) {

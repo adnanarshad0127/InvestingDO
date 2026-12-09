@@ -4,12 +4,16 @@ import { PathHeroProgress, PathTimeline, type TrackerItem } from "@/components/a
 import { JsonLd } from "@/components/json-ld";
 import { BannerSlot } from "@/components/banner-slot";
 import { PageHero } from "@/components/page-hero";
-import { PHASES, ROADMAP, getModule } from "@/content/academy/modules";
-import { pageMetadata, pageSchema } from "@/lib/seo";
+import { MODULES, PHASES, ROADMAP, getModule } from "@/content/academy/modules";
+import { buildDescription, pageMetadata, pageSchema } from "@/lib/seo";
 import { BASE_URL, RISK_WARNING } from "@/lib/site-config";
 
-const DESCRIPTION = "A free 12-module trading academy: short swipeable slides, live charts and a checkpoint in every module, from market basics to a daily trading plan.";
-export const metadata = pageMetadata({ title: "Trading academy: 12 modules, beginner to pro", description: DESCRIPTION, path: "/academy" });
+const DESCRIPTION = buildDescription([
+  "A free trading academy with short swipeable slides, live charts and a checkpoint in every module.",
+  `${MODULES.length} of ${ROADMAP.length} modules are open now.`,
+  "Free to read.",
+]);
+export const metadata = pageMetadata({ title: "Free Trading Academy: Short Slide Lessons", description: DESCRIPTION, path: "/academy" });
 
 const FEATURES = [
   { icon: Layers, title: "Slides, not walls of text", text: "Each module is a few short slides with one idea each. Swipe or use the arrow keys." },

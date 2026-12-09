@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { api, ClientApiError } from "@/lib/client-api";
@@ -210,9 +211,9 @@ export function AgentRequestForm({ source = "", whatsappUrl = "" }: { source?: s
           <input type="checkbox" name="consent" className="mt-0.5 h-4 w-4 shrink-0 accent-[#26c48c]" />
           <span>
             I agree to be contacted about my request and that my details are stored and shared with the agent who will contact me. See the{" "}
-            <a href="/privacy" className="font-semibold text-emerald-dark underline">
+            <Link href="/privacy" className="font-semibold text-emerald-dark underline">
               privacy policy
-            </a>
+            </Link>
             . *
           </span>
         </label>

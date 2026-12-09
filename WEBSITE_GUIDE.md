@@ -1,4 +1,4 @@
-# YourBrand - Project Guide
+# Investing Do - Project Guide
 
 > **The one document about this project.** Give it to a person or an AI agent and they can understand what the website is, how it is built, which file does what, where its data comes from and what still needs the owner.
 > **Last checked against the code: 2026-10-21.** File paths, routes, endpoints and settings below were checked against the project folder on that date. Everything was built, type-checked, linted and click-tested in a Linux test environment with the outside internet switched off. The Windows `.bat` scripts, the live data providers and the TradingView widgets could **not** be run there, so check those first on your own computer (section 14). If you change the site, update this file.
@@ -23,7 +23,7 @@
 
 ## 1. What this website is
 
-**YourBrand** (placeholder name, section 17) is a dark-green, premium, data-focused website with three jobs. The look follows the FXVibe forex template (forest-green hero panels, emerald accent, pale sage cards, rounded corners, big friendly headings).
+**Investing Do** (name set 9 Dec 2026, section 17) is a dark-green, premium, data-focused website with three jobs. The look follows the FXVibe forex template (forest-green hero panels, emerald accent, pale sage cards, rounded corners, big friendly headings).
 
 | Job | What the visitor gets | Pages |
 |---|---|---|
@@ -60,7 +60,7 @@
 - Mobile layout checked at phone width on every public page (no sideways scrolling).
 
 **Placeholders and things only the owner can supply**
-- **Site name and tagline:** "YourBrand" in `lib/site-config.ts` (section 17). The logo artwork is now Investing Do, but the site name text used in page titles, the footer line, structured data and the share image is still the placeholder until you rename it.
+- **Site name and tagline:** the name is now "Investing Do" in `lib/site-config.ts` (set 9 Dec 2026 from the logo and your handles; change `SITE_NAME_PARTS` there if the public spelling differs, section 17). The tagline "Learn to trade. Compare brokers. Claim better deals." is still a placeholder.
 - **Real domain:** set `NEXT_PUBLIC_SITE_URL` before the production build.
 - **Brokers, referral links, bonuses:** the database starts with **three fictional brokers** (Sample Broker A, B, C) and three fictional offers, flagged as sample data. `import-brokers.bat` then loads **16 real brokers and 31 offers** (section 10; 12 brokers and 24 offers from 20-23 Oct 2026, plus 4 brokers and 7 offers added on 2 Nov 2026) and hides the samples. The broker figures came from two public review sites and are **not yet verified**; the offers were read from each broker's own website on 23 Oct 2026 (`import-bonuses.bat` refreshes them). Brokers carry **no ratings and no referral links**, and nobody is marked as a partner. Add your own links and check the facts at `/admin` before you promote them.
 - **Four brokers and seven offers added (2 Nov 2026):** Vida Markets, BisMarkets, Xellion and GTC FX are now in `real_brokers.py` (16 brokers in all), with seven new offers in `real_bonuses.py` (31 in all, 30 showing today because MH Markets' Grand Prix competition ended on 30 Oct and hides itself). Run `import-brokers.bat` once to load them (it now also refreshes MH Markets' and ACY's welcome lines), then `set-referral-links.bat` once to save your seven links (`referral-links.csv`, next to the .bat files, is already filled in; it is git-ignored so the links never reach the code). Details and the things to confirm are in the "Added on 2 Nov 2026" block in section 10.
@@ -522,13 +522,18 @@ If the Sheet is unreachable the lead is still saved in the database; `sync-leads
 
 ## 11. SEO
 
-- `lib/seo.ts`: `pageMetadata()` builds title, description, canonical, Open Graph and Twitter tags; `fitTitle()` / `fitDescription()` keep titles within 60 characters (including the site-name suffix) and descriptions within 160.
-- `components/json-ld.tsx` + `pageSchema()` / `siteGraph()`: structured data on public pages (page type and breadcrumbs everywhere; CollectionPage on `/brokers`, `/bonuses`, `/news`, `/learn` and `/academy`, with an ItemList of brokers and chapters; Review, FAQ and Article data on broker pages; LearningResource on chapters; linked Organization + WebSite graph on the home page). Text from the database is escaped so it can never break out of the script tag.
-- `app/sitemap.ts` (all public URLs, including every broker and chapter) and `app/robots.ts` (disallows `/admin/`, `/api-proxy/`, `/go/`); icons and the share image are generated in code.
-- Login, sign-up, `/analysis`, admin and **`/news`** are `noindex` (and `/news` is not in the sitemap: it is a feed of other publishers' headlines; to let search engines list it, delete `noindex: true` in `app/news/page.tsx` and add `/news` back to `STATIC` in `app/sitemap.ts`). Reversed comparison URLs canonicalise to the alphabetical one.
-- One `<h1>` per page, no heading jumps, alt text on images, semantic landmarks.
+**Full audit, every route, what was wrong, what was changed, what was not measured and the decisions left for you: `SEO_AUDIT.md` (9 Dec 2026, branch `feature/seo`).** In short:
 
-**Still to do:** set `NEXT_PUBLIC_SITE_URL`; add social links (they become `sameAs` automatically); add chapter dates and a named author when real; after launch submit `/sitemap.xml` to Google Search Console and run PageSpeed Insights.
+- **One helper decides everything a page tells Google.** `lib/seo.ts`: `pageMetadata()` (title, description, canonical, robots, Open Graph, Twitter, share image), `pickTitle()` and `buildDescription()` (wordings that fit 45 to 60 and 130 to 160 characters), `pageSchema()` / `siteGraph()` (structured data). `lib/broker-seo.ts` does the same for the per-broker and per-pair pages. No page writes these tags by hand.
+- **The public address.** `NEXT_PUBLIC_SITE_URL` (in `lib/site-config.ts`) is the one source for canonical links, the sitemap, share cards and structured data. **A production build stops with a message if it is missing, is `localhost`, a hosting address (`*.vercel.app`, `*.up.railway.app` and similar) or a placeholder.** The rule is `lib/base-url-rule.ts`, run from `next.config.ts`. `npm run build:local` builds for a test on your own computer with the rule off; `SEO_STRICT=1` applies it to any build, `SEO_STRICT=0` switches it off. `npm run dev` (what `start-site.bat` runs) is not affected.
+- **One host.** The www / non-www twin of the address, and plain `http`, answer 308 to the real address (`next.config.ts`). Pages on a hosting provider's default address carry `X-Robots-Tag: noindex, nofollow`.
+- **`app/sitemap.ts`:** every broker, every comparison pair (alphabetical order), every lesson and module, the hub pages. `lastModified` only where a real date exists (a broker's "Last reviewed" date). `app/robots.ts` blocks only `/admin/`, `/api-proxy/` and `/go/`; pages that must stay out of results (login, sign-up, `/analysis`, `/news`) are **not** blocked there, so Google can read their `noindex`.
+- **Structured data on every indexable page:** WebPage (or CollectionPage, AboutPage, ContactPage, LearningResource) plus breadcrumbs; ItemList on listings; Article + FAQ on reviews (a Review only for a broker that has a rating); the home page has a linked Organization + WebSite + WebPage graph, with your social profiles from `config/channels.ts` as `sameAs`.
+- **`noindex`:** login, sign-up, `/analysis`, admin, `/news` (not in the sitemap; to index it see `SEO_AUDIT.md` section 9), sample brokers and their comparisons, and the 404 page.
+- Heading levels keep one `<h1>` per page and no jumps; images have alt text and sizes; fonts load through `next/font` (`app/layout.tsx`); the offer details on `/bonuses` are in the page's HTML even while a row is closed.
+- **The check:** with the site running, `npm run check:seo -- --origin http://127.0.0.1:3000` fetches every sitemap URL the way Google does and tests status, noindex, canonical, title and description length, headings, structured data, share tags, image alt text, link names, duplicates, `robots.txt`, redirects and the preview-host header. It must end with "PASSED".
+
+**Still to do (yours):** the decisions in `SEO_AUDIT.md` section 11 (final site name and tagline, real domain, social links, named reviewers and dates, a branded contact email, which comparison pages stay indexable); fill "Details last checked on" for each broker in the admin; after launch the checklist in section 13 of `SEO_AUDIT.md` (Search Console, sitemap, PageSpeed).
 
 ---
 
@@ -708,8 +713,8 @@ When you decide on your site name, update all of these **in one step**:
 |---|---|---|
 | `frontend/src/lib/site-config.ts` | `SITE_NAME_PARTS`, `SITE_TAGLINE`, `SITE_DESCRIPTION`, `CONTACT_EMAIL` | Every page title, the logo text, structured data |
 | `frontend/src/config/logo.ts` and `frontend/public/images/logo/` | The logo files, their shape and the fallback words (done: Investing Do) | The logo in the header and footer |
-| `frontend/src/app/icon.tsx`, `apple-icon.tsx`, `opengraph-image.tsx` | Browser-tab icon and social share image | Look of the site in tabs and shared links | Still the old three-bar mark: `D_favicon.svg` and `D_avatar.svg` in the logo folder are the new versions.
-| `NEXT_PUBLIC_SITE_URL` | The real https address (at build time) | Canonical links, sitemap, structured data |
+| `frontend/src/app/icon.svg`, `apple-icon.tsx`, `opengraph-image.tsx` | Browser-tab icon, iPhone icon and social share image | Look of the site in tabs and shared links | Done 9 Dec 2026: all three use the D mark (`icon.svg` is a copy of `D_favicon.svg`). |
+| `NEXT_PUBLIC_SITE_URL` | The real https address (at build time; the build stops without it, section 11) | Canonical links, sitemap, structured data, the www redirect |
 | Login cookie name `site_session` | `backend/app/core/security.py` **and** `frontend/src/config/access.ts` | **Both must match**; renaming signs every member out |
 | JWT issuer `broker-site` | `backend/app/core/security.py` | Tokens are validated against it |
 | Window titles "Site backend" / "Site website" | `start-site.bat` **and** `stop-site.bat` | `stop-site.bat` finds the two windows by these titles |

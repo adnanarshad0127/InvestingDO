@@ -6,10 +6,10 @@ import { PageHero } from "@/components/page-hero";
 import { CHANNEL_URLS, activeChannels } from "@/config/channels";
 import { CHANNEL_ICONS } from "@/components/social-channels";
 import { pageMetadata, pageSchema } from "@/lib/seo";
-import { CONTACT_EMAIL } from "@/lib/site-config";
+import { CONTACT_EMAIL, SITE_NAME } from "@/lib/site-config";
 
-const DESCRIPTION = "Ask a question, report a mistake, or request that your data be deleted. Choose how you want to reach us.";
-export const metadata = pageMetadata({ title: "Contact us", description: DESCRIPTION, path: "/contact" });
+const DESCRIPTION = "Ask a question, report a mistake in a review or request that your data be deleted. Choose the channel that suits you; the options are listed on this page.";
+export const metadata = pageMetadata({ title: `Contact ${SITE_NAME}: Questions and Requests`, description: DESCRIPTION, path: "/contact" });
 
 export default function ContactPage() {
   const channels = activeChannels();

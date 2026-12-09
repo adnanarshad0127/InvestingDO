@@ -34,7 +34,7 @@ export function AdCarousel({ carousel, dots = "light" }: { carousel: BannerCarou
 
   const link = (picture: React.ReactNode) =>
     slide.href ? (
-      <a href={slide.href} target="_blank" rel={BROKER_LINK_REL} className="block h-full w-full">
+      <a href={slide.href} target="_blank" rel={BROKER_LINK_REL} aria-label={`${slide.altText} (advertisement, opens in a new tab)`} className="block h-full w-full">
         {picture}
       </a>
     ) : (

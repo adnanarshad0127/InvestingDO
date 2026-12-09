@@ -8,6 +8,8 @@ type Props = {
   name: string;
   /** Short label for where the button sits (card, review, compare, bonus, banner). Shown in the click report. */
   source: string;
+  /** Tells apart two buttons for the same broker on one page (the offer's name, or "sidebar"). Becomes part of the spoken name. */
+  detail?: string;
   className?: string;
   variant?: "solid" | "dark";
   children?: React.ReactNode;
@@ -17,13 +19,13 @@ type Props = {
  * Opens /go/<slug>, which counts the click and redirects to the referral link.
  * Marked rel="sponsored" because it can earn a commission.
  */
-export function ApplyButton({ slug, name, source, className, variant = "solid", children }: Props) {
+export function ApplyButton({ slug, name, source, detail, className, variant = "solid", children }: Props) {
   return (
     <a
       href={getRegisterUrl(slug, source)}
       target="_blank"
       rel={BROKER_LINK_REL}
-      aria-label={`${children ?? "Open account"} with ${name} (opens the broker's site in a new tab)`}
+      aria-label={`${children ?? "Open account"} with ${name}${detail ? `: ${detail}` : ""} (opens the broker's site in a new tab)`}
       className={cn(
         "group/btn fx-shine inline-flex items-center justify-center gap-2.5 rounded-full px-6 py-3.5 text-[0.8rem] font-bold uppercase tracking-wide transition-colors duration-300",
         variant === "solid" ? "bg-emerald text-forest hover:bg-emerald-dark hover:text-white" : "bg-forest text-white hover:bg-emerald hover:text-forest",

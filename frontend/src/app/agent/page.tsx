@@ -6,7 +6,7 @@ import { SocialChannels } from "@/components/social-channels";
 import { CHANNEL_URLS } from "@/config/channels";
 import { pageMetadata, pageSchema } from "@/lib/seo";
 
-const TITLE = "Get matched with an agent";
+const TITLE = "Get Matched With a Broker Agent";
 const DESCRIPTION = "Tell us what you want to trade and how to reach you, and a real person will follow up to help you choose a broker and get started.";
 
 export const metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/agent" });

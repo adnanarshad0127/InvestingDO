@@ -10,6 +10,7 @@ import { PageHero } from "@/components/page-hero";
 import { SampleBadge } from "@/components/sample-badge";
 import { getBrokersSafe, type Broker } from "@/lib/api";
 import { costRows, findPair, overviewRows, pairSlug } from "@/lib/broker-format";
+import { pairDescription, pairTitle } from "@/lib/broker-seo";
 import { pageMetadata, pageSchema } from "@/lib/seo";
 import { AFFILIATE_DISCLOSURE, RISK_WARNING } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
@@ -29,8 +30,8 @@ export async function generateMetadata({ params }: { params: Promise<{ pair: str
   if (!r) return { title: "Comparison not found", robots: { index: false } };
   const canonical = pairSlug(r.a.slug, r.b.slug);
   return pageMetadata({
-    title: `${r.a.name} vs ${r.b.name}`,
-    description: `${r.a.name} vs ${r.b.name}: compare costs, minimum deposit, leverage, regulation, platforms and withdrawals side by side.`,
+    title: pairTitle(r.a.name, r.b.name),
+    description: pairDescription(r.a.name, r.b.name),
     path: `/brokers/compare/${canonical}`,
     noindex: r.a.is_sample || r.b.is_sample,
   });
@@ -60,7 +61,7 @@ export default async function PairPage({ params }: { params: Promise<{ pair: str
       <JsonLd
         data={pageSchema({
           name: TITLE,
-          description: `Side-by-side comparison of ${a.name} and ${b.name}.`,
+          description: pairDescription(a.name, b.name),
           path: `/brokers/compare/${canonical}`,
           crumbs: [
             { name: "Home", path: "/" },

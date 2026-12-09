@@ -222,6 +222,8 @@ export function HeroSlider() {
                     fill
                     priority={i === 0}
                     loading={i === 0 ? undefined : "eager"}
+                    // Slides 2 to 5 stay in the page so the cross-fade is smooth, but they must not compete with the first picture (the LCP image).
+                    fetchPriority={i === 0 ? "high" : "low"}
                     sizes="(min-width: 1024px) 30vw, 100vw"
                     className="object-cover"
                     style={{ objectPosition: sl.focus ?? "50% 50%" }}

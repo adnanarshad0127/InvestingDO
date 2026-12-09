@@ -8,11 +8,10 @@ import { HubImage } from "@/components/hub-image";
 import { MarketTickerBar } from "@/components/market/market-ticker";
 import { MarketPanel } from "@/components/market/market-ui";
 import { TvStockHeatmap } from "@/components/market/tv-panels";
-import { activeChannels } from "@/config/channels";
 import { HOME_IMAGES, type HomeImage } from "@/config/home-images";
 import { getBrokersSafe } from "@/lib/api";
 import { pageMetadata, siteGraph } from "@/lib/seo";
-import { RISK_WARNING, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from "@/lib/site-config";
+import { RISK_WARNING, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site-config";
 import { HeroSlider } from "@/components/hero-slider";
 import { ServiceCards } from "@/components/service-cards";
 import { StatsBento } from "@/components/stats-bento";
@@ -32,7 +31,7 @@ import { SideAdZone } from "@/components/side-ads";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = pageMetadata({ title: `${SITE_NAME}: ${SITE_TAGLINE}`, description: SITE_DESCRIPTION, path: "/" });
+export const metadata = pageMetadata({ title: `${SITE_NAME}: Learn Trading, Compare Brokers, Get Bonuses`, description: SITE_DESCRIPTION, path: "/", absoluteTitle: true });
 
 /*
   The homepage, top to bottom. Every original section is here; the broker ribbon and the three market hubs were added.
@@ -98,13 +97,10 @@ const PICTURE_SIZES = "(min-width: 1024px) 560px, (min-width: 640px) 90vw, 100vw
 
 export default async function HomePage() {
   const { brokers } = await getBrokersSafe();
-  const sameAs = activeChannels()
-    .filter((c) => c.key !== "whatsapp")
-    .map((c) => c.href);
 
   return (
     <>
-      <JsonLd data={siteGraph(sameAs)} />
+      <JsonLd data={siteGraph()} />
 
       {/* Original sections, unchanged. */}
       <HeroSlider />
@@ -164,7 +160,7 @@ export default async function HomePage() {
               </Actions>
             </Reveal>
             <Reveal delay={0.1} className="h-full lg:col-span-6">
-              <PictureFrame image={HOME_IMAGES.currencies} caption="Forex Markets" detail="Open 24 hours, Monday to Friday" sizes={PICTURE_SIZES} priority />
+              <PictureFrame image={HOME_IMAGES.currencies} caption="Forex Markets" detail="Open 24 hours, Monday to Friday" sizes={PICTURE_SIZES} />
             </Reveal>
           </div>
           <div className="mt-5">

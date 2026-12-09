@@ -5,8 +5,8 @@ import { ProseSection } from "@/components/prose-section";
 import { pageMetadata, pageSchema } from "@/lib/seo";
 import { AFFILIATE_DISCLOSURE, SITE_NAME } from "@/lib/site-config";
 
-const DESCRIPTION = "What this site does, how brokers are compared, and how it earns money, in plain words.";
-export const metadata = pageMetadata({ title: "About us", description: DESCRIPTION, path: "/about" });
+const DESCRIPTION = "What this site does, how brokers are compared and how it earns money, explained in plain words, so you know how to read our reviews and offers.";
+export const metadata = pageMetadata({ title: `About ${SITE_NAME}: Free Trading Education`, description: DESCRIPTION, path: "/about" });
 
 // NOTE FOR THE OWNER: starter text. Add real details about who runs the site (name, location, how to reach you)
 // only when they are true, and have the page reviewed against the rules where you operate.

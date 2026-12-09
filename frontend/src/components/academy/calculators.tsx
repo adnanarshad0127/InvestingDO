@@ -8,7 +8,7 @@ const fieldCls = "w-full rounded-xl border border-line bg-white px-3.5 py-2.5 te
 function Shell({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
   return (
     <div className="my-8 rounded-2xl border border-sage-deep bg-sage p-5 sm:p-7">
-      <h4 className="font-display text-lg font-bold">{title}</h4>
+      <h3 className="font-display text-lg font-bold">{title}</h3>
       <p className="mt-1 text-xs text-muted">{note}</p>
       <div className="mt-5">{children}</div>
     </div>

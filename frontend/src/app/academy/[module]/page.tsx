@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react";
 import { ModuleViewer } from "@/components/academy/path/module-viewer";
 import { JsonLd } from "@/components/json-ld";
 import { MODULES, getModule, phaseOf, ROADMAP } from "@/content/academy/modules";
-import { pageMetadata, pageSchema } from "@/lib/seo";
+import { buildDescription, pageMetadata, pageSchema, pickTitle } from "@/lib/seo";
 import { RISK_WARNING } from "@/lib/site-config";
 
 export const dynamicParams = false;
@@ -16,7 +16,11 @@ type Props = { params: Promise<{ module: string }> };
 export async function generateMetadata({ params }: Props) {
   const m = getModule((await params).module);
   if (!m) return {};
-  return pageMetadata({ title: `${m.title}: academy module ${m.number}`, description: `${m.goal} Short slides, a live tool and a three-question checkpoint.`, path: `/academy/${m.id}` });
+  return pageMetadata({
+    title: pickTitle([`${m.title}: Free Academy Module ${m.number}`, `${m.title}: Academy Module ${m.number}`, `${m.title}: Module ${m.number}`]),
+    description: buildDescription([m.goal, "Short slides, a live tool and a three-question checkpoint.", "Free to read."]),
+    path: `/academy/${m.id}`,
+  });
 }
 
 const LEVEL = { beginner: "Beginner", intermediate: "Intermediate", professional: "Professional" } as const;

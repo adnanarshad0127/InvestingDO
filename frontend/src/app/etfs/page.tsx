@@ -8,8 +8,8 @@ import { pageMetadata, pageSchema } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-const DESCRIPTION = "Exchange-traded funds by asset class: a one-month heat map, the day's leaders and laggards and how each asset class is moving.";
-export const metadata = pageMetadata({ title: "ETFs: leaders and laggards", description: DESCRIPTION, path: "/etfs" });
+const DESCRIPTION = "Exchange-traded funds by asset class: a one-month heat map, the day's leaders and laggards, and how each asset class is moving through the day.";
+export const metadata = pageMetadata({ title: "ETF Heat Map, Leaders and Laggards", description: DESCRIPTION, path: "/etfs" });
 
 export default async function EtfsPage() {
   const res = await getMarketSafe<EtfsData>("etfs");

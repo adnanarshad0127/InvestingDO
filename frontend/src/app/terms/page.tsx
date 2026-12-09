@@ -1,15 +1,19 @@
+import { JsonLd } from "@/components/json-ld";
 import { PageHero } from "@/components/page-hero";
 import { ProseSection } from "@/components/prose-section";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, pageSchema } from "@/lib/seo";
 import { RISK_WARNING, SITE_NAME } from "@/lib/site-config";
 
-export const metadata = pageMetadata({ title: "Terms of use", description: "The rules for using this website, including accounts, content, third-party links and limits on our responsibility.", path: "/terms" });
+const TITLE = "Terms of Use for This Trading Education Site";
+const DESCRIPTION = "The rules for using this website, including accounts, content, third-party links and limits on our responsibility. Read them before you sign up.";
+export const metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/terms" });
 
 // NOTE FOR THE OWNER: this is plain-language STARTER text, not legal advice. Have a qualified lawyer review and adapt it
 // for the country where the site is run and the countries it targets before you launch.
 export default function TermsPage() {
   return (
     <>
+      <JsonLd data={pageSchema({ name: "Terms of use", description: DESCRIPTION, path: "/terms", crumbs: [{ name: "Home", path: "/" }, { name: "Terms of use", path: "/terms" }] })} />
       <PageHero crumb="Terms" eyebrow="Legal" title="Terms of use" lede={`The rules for using ${SITE_NAME}. Please read them before you use the site.`} />
       <section className="bg-white py-20">
         <div className="mx-auto max-w-[800px] px-5">

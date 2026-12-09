@@ -1,9 +1,12 @@
+import { JsonLd } from "@/components/json-ld";
 import { PageHero } from "@/components/page-hero";
 import { ProseSection } from "@/components/prose-section";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, pageSchema } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site-config";
 
-export const metadata = pageMetadata({ title: "Privacy policy", description: "What personal data this website collects, why, who sees it, how long it is kept and how to ask for it to be deleted.", path: "/privacy" });
+const TITLE = "Privacy Policy: What Data We Collect and Why";
+const DESCRIPTION = "What personal data this website collects, why, who sees it, how long it is kept and how to ask for it to be deleted, written in plain language.";
+export const metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/privacy" });
 
 // NOTE FOR THE OWNER: this is plain-language STARTER text that describes what the code in this project does. It is not legal advice.
 // Before launch: have a lawyer review it for the countries you target (for example GDPR in the EU/UK), add your business name and
@@ -11,6 +14,7 @@ export const metadata = pageMetadata({ title: "Privacy policy", description: "Wh
 export default function PrivacyPage() {
   return (
     <>
+      <JsonLd data={pageSchema({ name: "Privacy policy", description: DESCRIPTION, path: "/privacy", crumbs: [{ name: "Home", path: "/" }, { name: "Privacy policy", path: "/privacy" }] })} />
       <PageHero crumb="Privacy" eyebrow="Legal" title="Privacy policy" lede={`What ${SITE_NAME} collects about you, and what we do with it.`} />
       <section className="bg-white py-20">
         <div className="mx-auto max-w-[800px] px-5">

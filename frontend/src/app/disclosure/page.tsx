@@ -1,19 +1,19 @@
+import { JsonLd } from "@/components/json-ld";
 import { PageHero } from "@/components/page-hero";
 import { ProseSection } from "@/components/prose-section";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, pageSchema } from "@/lib/seo";
 import { AFFILIATE_DISCLOSURE, RISK_WARNING } from "@/lib/site-config";
 
-export const metadata = pageMetadata({
-  title: "Risk and affiliate disclosure",
-  description: "How this site earns money, and the risks of trading forex and CFDs.",
-  path: "/disclosure",
-});
+const TITLE = "Risk and Affiliate Disclosure for Traders";
+const DESCRIPTION = "How this site earns money from affiliate links, and the main risks of trading forex and CFDs, in plain words. Read it before you open any broker account.";
+export const metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/disclosure" });
 
 // NOTE FOR THE OWNER: this is plain-language starter text. Have it reviewed against the rules
 // that apply where you operate before launch (financial promotions rules differ by country).
 export default function DisclosurePage() {
   return (
     <>
+      <JsonLd data={pageSchema({ name: "Risk and affiliate disclosure", description: DESCRIPTION, path: "/disclosure", crumbs: [{ name: "Home", path: "/" }, { name: "Disclosure", path: "/disclosure" }] })} />
       <PageHero
         crumb="Disclosure"
         eyebrow="Transparency"

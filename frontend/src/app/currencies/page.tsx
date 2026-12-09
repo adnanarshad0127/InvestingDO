@@ -7,7 +7,7 @@ import { TvChart, TvCrossRates, TvHeatMap, TvPairOverview } from "@/components/m
 import { pageMetadata, pageSchema } from "@/lib/seo";
 
 const DESCRIPTION = "Live forex prices for the major currency pairs: one-month trend charts, a currency strength heat map, an interactive candlestick chart and cross rates.";
-export const metadata = pageMetadata({ title: "Currencies: live forex rates and chart", description: DESCRIPTION, path: "/currencies" });
+export const metadata = pageMetadata({ title: "Live Forex Rates, Chart and Cross Rates", description: DESCRIPTION, path: "/currencies" });
 
 export default function CurrenciesPage() {
   return (

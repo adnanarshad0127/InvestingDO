@@ -7,8 +7,8 @@ import { pageMetadata, pageSchema } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-const TITLE = "Compare two brokers";
-const DESCRIPTION = "Pick any two brokers and see their costs, regulation, platforms and deposit details side by side on one page.";
+const TITLE = "Compare Two Forex Brokers Side by Side";
+const DESCRIPTION = "Pick any two brokers and see their costs, regulation, platforms and deposit details side by side on one page, then open either full review.";
 
 export const metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/brokers/compare" });
 
