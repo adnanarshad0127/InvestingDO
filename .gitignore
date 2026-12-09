@@ -11,3 +11,6 @@ __pycache__/
 .next/
 *.log
 referral-links.csv
+
+# Rough working files that live only on the owner's laptop (source pictures, logos, banner drawings, backups, research). Never upload.
+_laptop-only/

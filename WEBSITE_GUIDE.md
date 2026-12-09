@@ -18,6 +18,7 @@
 7. **Never invent facts** about a real broker: regulators, spreads, deposits, bonus terms, ratings, dates, reviewer names. Real, sourced content only. Anything unverified must carry the "Sample data" flag (section 10) and be replaced before launch.
 8. **Check your work:** `cd frontend && npx tsc --noEmit && npx eslint src && npm run build`, and `run-tests.bat` (backend tests, type check, lint and the colour-contrast check). All are clean on the date above.
 9. **Keep this file true.** If a change makes a section wrong, fix the section. Code comments point to sections 13, 14, 17 and 18 of this file, so keep those numbers.
+10. **Nothing from `_laptop-only/` goes to GitHub or the host** (section 5). Do not move the `.bat` files or `referral-links.csv` out of the project folder: the scripts find each other and the CSV there.
 
 ---
 
@@ -196,12 +197,19 @@ npm run dev
 ```
 Abdullah Bhai/
 |- WEBSITE_GUIDE.md          THIS FILE
+|- SEO_AUDIT.md              the SEO report (what changed, checks, decisions for the owner)
+|- banner-placement-guide.md where and how to place ads (section 13)
+|- README.md  .gitignore     quick start; what git must never upload
 |- docker-compose.yml        Postgres only (named volume site_pgdata; never "down -v")
-|- *.bat                     Windows helper scripts (section 4)
+|- *.bat                     Windows helper scripts (section 4); they stay in this folder on purpose
+|- referral-links.csv        your referral links (git-ignored; read by set-referral-links.bat)
 |- exports/                  CSV exports (created on demand, git-ignored)
 |- backend/                  FastAPI app (below)
 |- frontend/                 Next.js app (below)
+|- _laptop-only/             rough working files for your laptop only; never uploaded (below)
 ```
+
+**`_laptop-only/` (since 9 Dec 2026).** Everything that is source material or history, not part of the running site, lives here: `Banners/` (banner drawings and their `build.py` scripts), `Logos/` (broker logo source files), `Pictures/` (source photos), `investing-do-candle-d/` (the designer's logo files), `website theme/` (template screenshots), `new-issues-ss/` (issue screenshots), `_out/` (a backup folder for every change, plus staging copies) and `research/` (`broker-info.md`, `old-guide-template.md`). It is in `.gitignore`, so it never reaches GitHub or the host. Older mentions of these names elsewhere in this guide (for example `_out/backup-...`) mean the copies inside it. Keep `Banners/` and `Logos/` side by side: each `Banners/*/build.py` looks for `Logos` next to `Banners`. The pictures and logos the site actually shows were already copied into `frontend/public/images/`.
 
 ### Backend (`backend/`)
 
@@ -483,7 +491,7 @@ A one-minute tick runs whichever market boards are due; Finnhub calls share one 
 - **Vida Markets "min dep 2k-3k":** we read this as the minimum deposit through your link (the Vida offer's terms say "$2,000 to $3,000 through our link (partner requirement, not on Vida's page)"). If it means something else, edit that term.
 - **Welcome lines:** the short "Welcome bonus" lines of ACY and MH Markets were refreshed by the importer (they still held the earlier import text); the four new brokers have their own.
 - **Referral links:** `referral-links.csv` (git-ignored) holds your seven links (Vida, BisMarkets, MH Markets, Xellion, GTC, PrimeXBT, ACY). The ACY link you gave began with `http://`; the importer only accepts `https://`, so it was saved as `https://www.acy.com/en?affiliate=...`. Double-click `set-referral-links.bat`; it never replaces a link you saved earlier (add the word `replace` to allow that). Until then the Open account buttons go to the broker's own site.
-- **Logos (added later on 2 Nov 2026):** another agent saved `broker-info.md` and five logo files (Vida, BisMarkets, Xellion, GTC FX, PrimeXBT) in the site folder; the logos are now on the site (`frontend/public/images/brokers/`, listed in `config/broker-logos.ts`). That dossier's figures were NOT copied into the site where they disagree with the brokers' own pages (for example it gives Vida's minimum deposit as $5-25 for Standard STP and $50-100 for ECN, while Vida's own STP and ECN pages both say $30); read it as a lead to check, not as a source. The badge colours were re-seeded so the five brokers that had no logo all differ (`lib/broker-logo-style.ts`).
+- **Logos (added later on 2 Nov 2026):** another agent saved `broker-info.md` and five logo files (Vida, BisMarkets, Xellion, GTC FX, PrimeXBT) in the site folder (the dossier now lives in `_laptop-only/research/`); the logos are now on the site (`frontend/public/images/brokers/`, listed in `config/broker-logos.ts`). That dossier's figures were NOT copied into the site where they disagree with the brokers' own pages (for example it gives Vida's minimum deposit as $5-25 for Standard STP and $50-100 for ECN, while Vida's own STP and ECN pages both say $30); read it as a lead to check, not as a source. The badge colours were re-seeded so the five brokers that had no logo all differ (`lib/broker-logo-style.ts`).
 - **Tests:** counts in the import tests now follow the data files instead of a fixed number, and the news test's sample article date is now relative to today (it had a fixed October date that fell outside the 14-day window). 108 backend tests passed at that time (163 after the news port on 9 Dec 2026).
 
 **Adding brokers and links (no code)**

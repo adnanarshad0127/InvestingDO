@@ -1,4 +1,4 @@
-# YourBrand website
+# Investing Do website
 
 Trading education, broker comparison and sign-up bonuses, in the FXVibe dark-green look.
 
@@ -11,3 +11,5 @@ Trading education, broker comparison and sign-up bonuses, in the FXVibe dark-gre
 5. Read `WEBSITE_GUIDE.md` - it explains every page, file and setting, and lists what still needs your own content.
 
 `stop-site.bat` closes the site (your data is kept). Never run `docker compose down -v`: it erases the database.
+
+**Folder layout:** the site is the `backend/` and `frontend/` folders plus the `.bat` files in this folder. Rough working files (source pictures, logos, banner drawings, backups, research notes) live in `_laptop-only/`. That folder is for your laptop only and is never uploaded to GitHub or to the host.
