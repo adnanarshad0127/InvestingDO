@@ -1,8 +1,7 @@
 import { Activity, CalendarClock, Clock3, DollarSign, Infinity as InfinityIcon, LayoutGrid, Palette, Ruler, Scale } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { JsonLd } from "@/components/json-ld";
-import { NewsList } from "@/components/news-list";
 import { ButtonLink } from "@/components/button-link";
 import { BrokerRibbon } from "@/components/broker-ribbon";
 import { HubImage } from "@/components/hub-image";
@@ -11,7 +10,7 @@ import { MarketPanel } from "@/components/market/market-ui";
 import { TvStockHeatmap } from "@/components/market/tv-panels";
 import { activeChannels } from "@/config/channels";
 import { HOME_IMAGES, type HomeImage } from "@/config/home-images";
-import { getBrokersSafe, getNewsSafe } from "@/lib/api";
+import { getBrokersSafe } from "@/lib/api";
 import { pageMetadata, siteGraph } from "@/lib/seo";
 import { RISK_WARNING, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from "@/lib/site-config";
 import { HeroSlider } from "@/components/hero-slider";
@@ -28,6 +27,7 @@ import { AssetAccordion } from "@/components/asset-accordion";
 import { ReasonsCarousel } from "@/components/reasons-carousel";
 import { ArticleCards } from "@/components/article-cards";
 import { BannerSlot } from "@/components/banner-slot";
+import { HomeNewsFeed, HomeNewsFeedSkeleton } from "@/components/home-news-feed";
 import { SideAdZone } from "@/components/side-ads";
 
 export const dynamic = "force-dynamic";
@@ -97,7 +97,7 @@ function Actions({ children }: { children: ReactNode }) {
 const PICTURE_SIZES = "(min-width: 1024px) 560px, (min-width: 640px) 90vw, 100vw";
 
 export default async function HomePage() {
-  const [{ brokers }, news] = await Promise.all([getBrokersSafe(), getNewsSafe("all", 3)]);
+  const { brokers } = await getBrokersSafe();
   const sameAs = activeChannels()
     .filter((c) => c.key !== "whatsapp")
     .map((c) => c.href);
@@ -270,23 +270,9 @@ export default async function HomePage() {
       {/* Zone 4 (light): articles and the latest headlines. */}
       <SideAdZone startAt={1}>
       <ArticleCards />
-      {news.length > 0 && (
-        <section className="bg-sage py-24" aria-labelledby="news-heading">
-          <div className="mx-auto max-w-[1170px] px-5">
-            <Reveal>
-              <SectionHeading eyebrow="Market news" title={<span id="news-heading">Latest <Accent>headlines</Accent></span>} lede="Headlines from the publishers, linked to their original pages." />
-            </Reveal>
-            <div className="mt-14">
-              <NewsList items={news} />
-            </div>
-            <div className="mt-10 text-center">
-              <ButtonLink href="/news" variant="dark">
-                More news
-              </ButtonLink>
-            </div>
-          </div>
-        </section>
-      )}
+      <Suspense fallback={<HomeNewsFeedSkeleton />}>
+        <HomeNewsFeed />
+      </Suspense>
       </SideAdZone>
     </>
   );

@@ -98,18 +98,6 @@ export type Bonus = {
   updated_at: string | null;
 };
 
-export type NewsItem = {
-  id: number;
-  category: string;
-  headline: string;
-  summary: string;
-  url: string;
-  source: string;
-  image_url: string;
-  published_at: string | null;
-  sentiment_label: string;
-};
-
 export type Quote = {
   symbol: string;
   name?: string;
@@ -189,15 +177,94 @@ export async function getBonusesSafe(): Promise<{ bonuses: Bonus[]; error: boole
   }
 }
 
-export const getNews = (category = "all", limit = 20) =>
-  request<NewsItem[]>(`/news?category=${encodeURIComponent(category)}&limit=${limit}`, { next: { revalidate: 60, tags: ["news"] } });
+/* ------------------------------------------------------------------ news */
+// Ported from the FX Advisor Pro site. The backend keeps about a week of stories per category in its own store and refreshes
+// them in the background (NEWS_REFRESH_MINUTES), so these calls only read a stored copy.
 
-export async function getNewsSafe(category = "all", limit = 20): Promise<NewsItem[]> {
+export interface NewsArticle {
+  id: number;
+  headline: string;
+  summary: string;
+  image: string | null;
+  source: string;
+  url: string;
+  /** Unix seconds. */
+  datetime: number;
+  /** Ticker symbols the story is about (may be empty). */
+  related: string[];
+}
+
+/** How often a page re-reads headlines (seconds). The backend refreshes its stored copy in the background
+ *  (NEWS_REFRESH_MINUTES); this only decides how soon a visitor's page notices a change. */
+export const NEWS_REVALIDATE_SECONDS = 300;
+
+export interface NewsFeed {
+  articles: NewsArticle[];
+  /** When the backend last fetched this category (ISO), or null if unknown. */
+  updatedAt: string | null;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const asText = (v: unknown): string => (typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : "");
+const asNumber = (v: unknown): number => {
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+const asTextList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+/** The address back if it is a web (http or https) link, otherwise null. Keeps javascript: and data: links out of the page. */
+export function safeHttpUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
   try {
-    return await getNews(category, limit);
+    const { protocol } = new URL(trimmed);
+    return protocol === "https:" || protocol === "http:" ? trimmed : null;
   } catch {
-    return [];
+    return null;
   }
+}
+
+function normalizeArticle(raw: unknown): NewsArticle | null {
+  if (!isRecord(raw)) return null;
+  const headline = asText(raw.headline).trim();
+  const url = safeHttpUrl(raw.url);
+  if (!headline || !url) return null; // a card without a title or a safe link is useless
+  return {
+    id: asNumber(raw.id),
+    headline,
+    summary: asText(raw.summary),
+    image: safeHttpUrl(raw.image),
+    source: asText(raw.source),
+    url,
+    datetime: asNumber(raw.datetime),
+    related: asTextList(raw.related).filter((t) => /^[A-Z][A-Z0-9.-]{0,9}$/.test(t)),
+  };
+}
+
+// Never throws: news is a secondary feature and must not take a page down (e.g. FINNHUB_API_KEY not
+// configured yet, API timeout, malformed item). Callers render their own empty state for an empty list.
+export async function getNewsFeed(params?: { category?: string; limit?: number }): Promise<NewsFeed> {
+  const query = new URLSearchParams();
+  if (params?.category) query.set("category", params.category);
+  if (params?.limit) query.set("limit", String(params.limit));
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/news?${query.toString()}`, {
+      next: { revalidate: NEWS_REVALIDATE_SECONDS, tags: ["news"] },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!res.ok) return { articles: [], updatedAt: null };
+    const data: unknown = await res.json();
+    const articles = Array.isArray(data) ? data.map(normalizeArticle).filter((a): a is NewsArticle => a !== null) : [];
+    return { articles, updatedAt: res.headers.get("x-news-updated") };
+  } catch (err) {
+    console.warn("[api] news unavailable:", err instanceof Error ? err.message : err);
+    return { articles: [], updatedAt: null };
+  }
+}
+
+export async function getNews(params?: { category?: string; limit?: number }): Promise<NewsArticle[]> {
+  return (await getNewsFeed(params)).articles;
 }
 
 type MarketReply<T> = { meta: MarketMeta; data: T };

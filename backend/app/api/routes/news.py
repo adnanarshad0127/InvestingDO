@@ -1,60 +1,51 @@
-from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.schemas import _z
 from app.core.config import get_settings
-from app.db.session import get_session
 from app.services import news_service
-from app.services.market.universe import NEWS_CATEGORIES
+from app.services.market.news_clients import MarketDataError
 
-router = APIRouter(prefix="/news", tags=["news"])
+router = APIRouter(tags=["news"])
 
 
-class NewsOut(BaseModel):
+class NewsArticleOut(BaseModel):
     id: int
-    category: str
     headline: str
     summary: str
-    url: str
+    image: str | None
     source: str
-    image_url: str
-    published_at: str | None
-    sentiment_label: str
+    url: str
+    datetime: int
+    related: list[str] = []  # ticker symbols the story is about (may be empty; stories stored before this field existed have none)
 
 
-@router.get("", response_model=list[NewsOut])
-async def list_news(
+@router.get("/news", response_model=list[NewsArticleOut])
+async def get_market_news(
     response: Response,
-    category: str = Query(default="all"),
-    limit: int = Query(default=20, ge=1, le=100),
-    session: AsyncSession = Depends(get_session),
-):
-    if category != "all" and category not in NEWS_CATEGORIES:
-        raise HTTPException(status_code=422, detail=f"category must be one of: all, {', '.join(NEWS_CATEGORIES)}")
-    rows = await news_service.list_news(session, category, limit)
+    category: str = Query(default="general", pattern="^(general|forex|crypto|merger|gold|stocks)$"),
+    limit: int = Query(default=5, ge=1, le=100),
+) -> list[dict]:
+    """The latest stored headlines, newest first (the stored backlog holds about a week). Fast: it reads the copy the background job keeps fresh."""
+    try:
+        articles, fetched = await news_service.get_articles(category, limit)
+    except MarketDataError as e:
+        raise HTTPException(status_code=503, detail=f"{e}") from e
+    if fetched:
+        response.headers["X-News-Updated"] = fetched.isoformat()
     response.headers["Cache-Control"] = "public, max-age=60"
-    return [
-        NewsOut(
-            id=r.id or 0,
-            category=r.category,
-            headline=r.headline,
-            summary=r.summary,
-            url=r.url,
-            source=r.source,
-            image_url=r.image_url,
-            published_at=_z(r.published_at),
-            sentiment_label=r.sentiment_label,
-        )
-        for r in rows
-    ]
+    return news_service.with_tickers(articles)
 
 
-@router.get("/status")
-async def status(session: AsyncSession = Depends(get_session)) -> dict:
-    s = get_settings()
-    return await news_service.news_status(
-        session, {"finnhub": bool(s.finnhub_api_key), "newsdata": bool(s.newsdata_api_key)}
-    )
+@router.get("/news/status")
+async def news_status() -> dict:
+    """When each category was last refreshed and how many articles (and pictures) it holds. For checking the setup."""
+    settings = get_settings()
+    return {
+        "finnhub_key_configured": bool(news_service.finnhub_key()),
+        "newsdata_key_configured": bool(news_service.newsdata_key()),
+        "sources": {c: news_service.provider_for(c) for c in news_service.NEWS_CATEGORIES},  # which provider feeds each category (None = no key for it)
+        "newsdata_refresh_every_minutes": settings.newsdata_refresh_minutes,
+        "refresh_every_minutes": settings.news_refresh_minutes,
+        "categories": news_service.STATUS,
+    }

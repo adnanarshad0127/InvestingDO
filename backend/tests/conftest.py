@@ -105,3 +105,27 @@ def valid_broker() -> dict:
         "min_deposit_usd": 100,
         "faq": [{"question": "Q?", "answer": "A."}],
     }
+
+
+@pytest_asyncio.fixture
+async def store():
+    """The stored-snapshot table (cached_data), empty. The autouse `database` fixture above already rebuilds every table for
+    each test, so this only gives the news tests (copied from the FX Advisor Pro site) the fixture name they ask for."""
+    yield
+
+
+@pytest.fixture
+def db():
+    """A plain synchronous connection to the test database, for changing a row behind the app's back (for example to make
+    a stored story look three hours old). Changes are visible to the app at once."""
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.engine import make_url
+
+    url = make_url(os.environ["DATABASE_URL"])
+    url = url.set(drivername={"sqlite+aiosqlite": "sqlite", "postgresql+asyncpg": "postgresql+psycopg2"}.get(url.drivername, url.drivername))
+    engine = create_engine(url, isolation_level="AUTOCOMMIT")
+    with engine.connect() as conn:
+        if engine.dialect.name == "postgresql":
+            conn.execute(text("SET TIME ZONE 'UTC'"))  # the app stores naive UTC; the tests pass timezone-aware UTC times
+        yield conn
+    engine.dispose()

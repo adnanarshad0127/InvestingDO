@@ -71,6 +71,7 @@
 - **Legal text:** Terms, Privacy, About and Disclosure are sensible starter text, **not legal advice**. Have a qualified person review them for your country before launch.
 - **Agent page wording:** the "what happens next" steps and "no cost to talk" statement on `/agent` describe a typical process. Confirm they match how your agent really works.
 - **Advertising (3 Nov 2026):** ad strips on the home, brokers, bonuses, news, academy, compare and market pages; a 300x250 slider on each partner broker's review page; tall side ads in the margins beside the light parts of the home, broker, bonus and news pages on wide screens; and pop-up ads (slide-in card, phone bottom bar, exit window). All for Vida Markets, PrimeXBT and Xellion (section 13).
+- **News replaced with the FX Advisor Pro version (9 Dec 2026):** the news feature was ported from the FX Advisor Pro site (the version that stores stories in `cached_data`). Backend: `news_service.py`, `routes/news.py` and `market/mentions.py` are copies (only import paths changed); `market/news_clients.py` holds the Finnhub/NewsData news clients beside the existing `clients.py`, which the market boards still use; `cache_service.py` gained key-only helpers (`read_snapshot`, `set_cached`, `get_cached`); one `refresh_news` job replaces the two old news jobs and a start-up warm-up fills an empty store. No new migration was needed (`cached_data` already existed). Frontend: `/news` is Top Stories, Markets tabs and Corporate Activity (your banner strip and side ads are kept); the home page's latest-headlines block is the new `HomeNewsFeed` (5 Forex stories with pictures); the old `news-list.tsx` is gone. `/news` is `noindex` and out of the sitemap (before, it was indexed). Without keys the pages show an empty-state message and the API answers 503. 63 news tests were copied from the other site; the backend suite is now 163 tests, run on SQLite and on Postgres. Backup of the files before this change: `_out/backup-2026-12-09-news-port` on your PC.
 - **Chapter dates and named author / reviewer:** not set. Add them when real (the broker `reviewer_name` and `reviewed_on` fields exist in the admin form).
 
 ---
@@ -97,7 +98,7 @@
 
 - **Pages read, jobs write.** A page request never waits for a data provider. Background jobs store snapshots in the `cached_data` table and pages read the latest copy.
 - **Accounts go through the website.** Browser calls to the API use `/api-proxy/...`, which Next.js forwards to `http://127.0.0.1:8000/api/...`. The login cookie therefore belongs to the website's own address and works the same on localhost and the live domain with no extra CORS or cookie-domain settings. (`localhost` is mapped to `127.0.0.1` because Windows can resolve `localhost` to IPv6 and fail.)
-- **Cached broker and bonus data.** Server-side fetches are cached (brokers 1 hour, bonuses 5 minutes, news 1 minute, market boards 30 seconds). Saving in `/admin` calls `POST /admin/revalidate` (a Next.js route, admins only) which clears the `brokers` and `bonuses` tags, so public pages update at once.
+- **Cached broker and bonus data.** Server-side fetches are cached (brokers 1 hour, bonuses 5 minutes, news 5 minutes, market boards 30 seconds). Saving in `/admin` calls `POST /admin/revalidate` (a Next.js route, admins only) which clears the `brokers` and `bonuses` tags, so public pages update at once.
 - **If the API is down,** list pages show a friendly "data unavailable" message and other pages show `app/error.tsx` with a "Try again" button.
 
 **Stack**
@@ -129,7 +130,7 @@ Needs **Python 3.12+** (tick "Add python.exe to PATH") and **Node.js LTS**. Dock
 | `export-leads.bat` | Writes `exports\leads-export.csv` (agent-form leads; opens correctly in Excel). Personal data: git-ignored, do not share. |
 | `sync-leads-sheet.bat` | Sends every lead in the database to the agent's Google Sheet. Safe to run again: leads already in the Sheet are skipped. |
 | `check-market-data.bat` | One small call to each data provider to confirm the keys in `.env` work (prints OK / FAIL / SKIP, never the keys). |
-| `check-news.bat` | Diagnoses the news pipeline. |
+| `check-news.bat` | Diagnoses the news pipeline: which keys are set (never shows them), which provider feeds each news category, one live refresh, and how many stories (and pictures) are stored per category. |
 | `run-tests.bat` | Backend tests (throw-away database; real data is never touched), then the website type-check, lint and the colour-contrast check (`npm run check:contrast`, every text and background pair must reach 4.5:1). Passes only if all four are clean. |
 | `set-referral-links.bat` | Loads all your referral links in one go. First double-click creates `referral-links.csv` (one row per real broker: `slug`, `name`, `affiliate_ib_link`) and stops. Fill in the link column, save as CSV, double-click again. It stops the site, upgrades the database, saves the links and starts the site. Never replaces a saved link unless you run it as `set-referral-links.bat replace`. Only `https://` links are accepted. The file is git-ignored. |
 | `_env.bat` | Shared settings used by the others (not for double-clicking). Chooses Docker or SQLite. |
@@ -165,8 +166,8 @@ npm run dev
 | `ENVIRONMENT`, `AUTH_SECRET`, `SESSION_DAYS`, `COOKIE_SECURE` | Login system. `ENVIRONMENT=production` makes `AUTH_SECRET` mandatory and turns on Secure cookies. In development the secret is generated into `backend/.auth_secret`. | `development`, auto, 7, auto |
 | `CORS_ORIGINS`, `BACKEND_PORT` | Allowed browser origins; port | `http://localhost:3000,http://127.0.0.1:3000`, 8000 |
 | `MARKET_DATA_ENABLED` | Master switch for every quote/news background job (`false` = no outside calls) | `true` |
-| `FINNHUB_API_KEY` | Stock/ETF quotes, earnings, news | empty (Yahoo fallback) |
-| `NEWSDATA_API_KEY` | Gold and stocks news | empty |
+| `FINNHUB_API_KEY` | Stock/ETF quotes, earnings, and the General, Forex, Crypto and Mergers news | empty (Yahoo fallback; news empty unless `NEWSDATA_API_KEY` is set) |
+| `NEWSDATA_API_KEY` | Gold and Stocks news; also stands in for General and Forex news while there is no Finnhub key | empty |
 | `MARKET_DATA_PROVIDER`, `MARKET_DATA_API_KEY` | Twelve Data forex prices for the live ticker | `twelvedata`, empty |
 | `STOCK_QUOTE_PROVIDER` | `auto` / `finnhub` / `yahoo` | `auto` |
 | `MARKET_REFRESH_MINUTES`, `NEWS_REFRESH_MINUTES`, `NEWSDATA_REFRESH_MINUTES`, `FOREX_POLL_MINUTES`, `FINNHUB_CALLS_PER_MINUTE` | Refresh cadence and rate-limit budget | 5, 30, 60, 15, 50 |
@@ -224,8 +225,8 @@ backend/
 |    lead_sheet.py           copies each new lead to the agent's Google Sheet
 |    lead_export.py          builds the leads CSV (guards against spreadsheet formula injection)
 |    user_export.py          CSV export of members
-|    cache_service.py        get/set snapshots in the cached_data table
-|    news_service.py         fetch, de-duplicate, add pictures, store and serve news
+|    cache_service.py        get/set snapshots in the cached_data table (by session, or by key only for the news)
+|    news_service.py         news: fetch per category, clean text, add pictures, keep a week of stories in cached_data (key news:<category>), serve them; ported from FX Advisor Pro
 |    scheduler.py            APScheduler jobs
 |    sentiment_service.py    optional Anthropic news-sentiment pipeline (off)
 |    correlation.py          currency-pair correlation from Frankfurter rates
@@ -264,7 +265,7 @@ frontend/
 | Brokers and bonuses | `broker-card.tsx`, `broker-directory.tsx` (filters), `broker-picker.tsx`, `compare-panel.tsx`, `broker-logo.tsx`, `apply-button.tsx`, `how-we-rank-brokers.tsx`, `scam-warning-signs.tsx`, `bonus-board.tsx` (filters and the list), `bonus-row.tsx` (one offer as a slim row that opens to show every condition; also used on the review pages), `sample-badge.tsx`, `faq-list.tsx` |
 | Academy (5-chapter course) | `academy/{lesson-blocks,quiz,calculators,progress}.tsx` |
 | Academy path (12 modules) | `academy/path/`: `module-viewer.tsx` (the slide deck: arrows, swipe, progress, focus), `checkpoint.tsx` (3-question check), `path-tracker.tsx` (roadmap timeline, soft locks, resume button), `path-progress.ts` (browser storage, key `academy-path-v1`), `art/` (the SVG diagrams and module covers, drawn in code), `widgets/` (the order book, the candle builder and the slot that picks which tool or live chart a slide shows) |
-| Market and news | `market/{market-ui,tv-panels,sparkline,correlation-tool}.tsx`, `tradingview-widget.tsx`, `news-list.tsx` |
+| Market and news | `market/{market-ui,tv-panels,sparkline,correlation-tool}.tsx`, `tradingview-widget.tsx`, news: `news-card`, `news-list-grid`, `news-thumbnail`, `news-empty-state`, `markets-news-tabs`, `home-news-feed`, `news-grid`, `time-ago` |
 | Forms and accounts | `agent-request-form.tsx`, `contact-composer.tsx`, `auth/{auth-form,auth-shell,password-field}.tsx` |
 | Admin | `admin/{admin-nav,broker-admin-table,broker-form,bonus-manager,form-bits}.tsx` |
 | Other | `banner-slot.tsx`, `ad-carousel.tsx` (section 13), `json-ld.tsx` (section 11), `prose-section.tsx` |
@@ -273,7 +274,7 @@ frontend/
 
 | File | Use |
 |---|---|
-| `api.ts` | Server-side backend client: types (`Broker`, `Bonus`, `NewsItem`, admin types), cached fetchers (`getBrokers`, `getBroker`, `getBonuses`, `getNews`, market boards) and the `*Safe` variants that turn an API error into a friendly message |
+| `api.ts` | Server-side backend client: types (`Broker`, `Bonus`, `NewsArticle`, admin types), cached fetchers (`getBrokers`, `getBroker`, `getBonuses`, `getNewsFeed` / `getNews` (never throw), market boards) and the `*Safe` variants that turn an API error into a friendly message |
 | `client-api.ts`, `admin-client.ts`, `admin-api.ts` | Browser-side calls through `/api-proxy`; admin calls |
 | `auth.ts`, `use-auth.ts`, `auth-server.ts` | Account calls, the auth hook, `getServerUser` / `requireMember` / `requireAdmin` |
 | `broker-links.ts` | `getRegisterUrl(broker, source)` returns `/go/<slug>?src=<source>` and `BROKER_LINK_REL` is the link `rel` value; always use them for a new button |
@@ -365,7 +366,7 @@ frontend/
 | `/stocks`, `/etfs`, `/futures` | `app/<name>/page.tsx` | (stocks only: a scrolling strip of indices and big shares) Index cards with a one-month trend line, then (stocks) a full-width one-month S&P 500 heat map or (ETFs) a one-month ETF heat map, then mover lists drawn as rows with a faint move bar, a trend line, a coloured % pill, volume bars and 52-week range gauges, then sector or asset-class bars. Every list says what it is ranked from (for example "among the 40 large US stocks tracked here, not the whole market") and "as of HH:MM UTC"; averages are labelled equal-weighted with a count beside each name. On a phone the lists drop the least important columns so the % change is never cut off | `/api/market/*`, TradingView (heat map) | public |
 | `/crypto` | `app/crypto/page.tsx` | A scrolling strip of top coins, a full-width one-month crypto heat map (tile size = market cap, colour = last month's % change), then TradingView's Cryptocurrency Market table ranked by market cap (price, 24-hour volume, change; tabs for performance and technical views), a volatility warning and a link to the broker comparison. No backend data needed | TradingView | public |
 | `/currencies` | `app/currencies/page.tsx` | A scrolling strip of fiat currency pairs only (no stocks or coins), then a tabbed one-month trend chart for the major pairs, a currency-strength heat map, a candlestick chart with a symbol search, and the cross-rates table (closed until opened) | TradingView | public |
-| `/news` | `app/news/page.tsx` | Headlines with category tabs | `/api/news` | public |
+| `/news` | `app/news/page.tsx` | Top Stories (one lead story, three cards, then a day-by-day list), Markets (tabs All / Stocks / Gold / Forex / Crypto) and Corporate Activity; refreshes itself every 5 minutes; **`noindex` and not in the sitemap** (see section 11) | `/api/news` | public |
 | `/analysis` | `app/analysis/page.tsx` + `layout.tsx` | Chart, economic calendar, currency correlation tool | TradingView, `/api/correlation` | **members only**, noindex |
 | `/login`, `/signup` | `app/login`, `app/signup` | Account forms (`?next=` and `?ref=` supported) | `/api-proxy/auth/*` | public, noindex |
 | `/admin` | `app/admin/page.tsx` + `layout.tsx` | Dashboard: Apply-button clicks (today, 7 days, 30 days, all time), brokers and bonuses shown, shortcuts | `/api/admin/*` | **admin only** |
@@ -390,7 +391,7 @@ Main menu (`NAV_LINKS`): Home · Markets (Stocks, ETFs, Futures, Currencies, Cry
 | Forex prices in the live strip | Twelve Data (REST + WebSocket) | Backend keeps the pairs in memory; `/ws/ticker` pushes them | forex hours only |
 | Stock and ETF quotes, movers | Finnhub, or Yahoo Finance as fallback | Background job -> `cached_data` -> `/api/market/*` | every few minutes while the US market is open |
 | Indices, futures | Yahoo Finance (unofficial, no key) | Background job -> `/api/market/futures` | minutes while open |
-| News | Finnhub (general, forex, crypto, merger) and NewsData.io (gold, stocks) | Background job -> `news_items` -> `/api/news` | Finnhub every 30 min; NewsData every 60 min (late on the free plan) |
+| News | Finnhub (general, forex, crypto, merger) and NewsData.io (gold, stocks) | Background job `refresh_news` -> `cached_data` (key `news:<category>`) -> `/api/news` | Finnhub every `NEWS_REFRESH_MINUTES` (30); NewsData only when due (60 min; late on the free plan); a week of stories is kept |
 | Correlation | Frankfurter (ECB rates), computed in `services/correlation.py` | cached 15 min | daily rates |
 | Charts, heat maps, the crypto market table, calendar, the scrolling price strips | **TradingView free embed widgets** | Load in the visitor's browser (iframes) | live, per TradingView |
 | One-month trend lines (`spark` on each quote) | Yahoo Finance daily closes, taken in the same call as the quote | Background job -> `cached_data` -> `/api/market/*` | with the quotes. Hidden when Finnhub is the quote source (it has no history) |
@@ -420,7 +421,7 @@ Main menu (`NAV_LINKS`): Home · Markets (Stocks, ETFs, Futures, Currencies, Cry
 | `GET /admin/users`, `GET /admin/users.csv` | admin | Member list and export |
 | `GET /admin/leads`, `GET /admin/leads.csv` | admin | Agent requests (latest 500) and export |
 | `GET /market/stocks`, `/etfs`, `/futures`, `/quotes?symbols=`, `/status` | public | Market snapshots |
-| `GET /news?category=all\|general\|forex\|crypto\|merger\|gold\|stocks&limit=`, `GET /news/status` | public | Stored headlines; provider status |
+| `GET /news?category=general\|forex\|crypto\|merger\|gold\|stocks&limit=1..100` (default `general`, 5), `GET /news/status` | public | Stored headlines (`id, headline, summary, image, source, url, datetime, related`; headers `X-News-Updated` and `Cache-Control: public, max-age=60`; 503 when nothing is stored and the provider fails); provider status (keys set or not, provider per category, refresh minutes, last refresh per category) |
 | `GET /correlation?pair1=EUR/USD&pair2=GBP/USD&days=` | **members** | Pair correlation |
 | `GET /sentiment` | **members** | News sentiment summary (empty while sentiment is off) |
 | `WS /ws/ticker` (no `/api` prefix) | public | Live forex prices, one batch per second |
@@ -429,10 +430,10 @@ Main menu (`NAV_LINKS`): Home · Markets (Stocks, ETFs, Futures, Currencies, Cry
 Interactive documentation: `http://127.0.0.1:8000/docs`.
 
 ### 8.3 Background jobs
-A one-minute tick runs whichever market boards are due; Finnhub calls share one limiter. News refresh every `NEWS_REFRESH_MINUTES` (Finnhub) and `NEWSDATA_REFRESH_MINUTES`. Forex poll, correlation warm-up every 15 minutes. Sentiment every 10 minutes **only** if `SENTIMENT_ENABLED=true`. All switched off by `MARKET_DATA_ENABLED=false`.
+A one-minute tick runs whichever market boards are due; Finnhub calls share one limiter. One `refresh_news` job every `max(5, NEWS_REFRESH_MINUTES)` minutes (Finnhub categories each run, NewsData ones only when `NEWSDATA_REFRESH_MINUTES` have passed), plus a warm-up at start-up that fills any empty or out-of-date category. Forex poll, correlation warm-up every 15 minutes. Sentiment every 10 minutes **only** if `SENTIMENT_ENABLED=true`. All switched off by `MARKET_DATA_ENABLED=false`.
 
 ### 8.4 Database tables
-`brokers` (review content, `affiliate_ib_link`, `website_url`, `is_active`, `is_partner`, `is_sample`, `reviewer_name`, `reviewed_on`), `broker_clicks` (no personal data), `bonus_listings` (terms, `expires_on`, `last_verified_on`, `is_sample`), `users` (argon2id hash only; `is_admin`, `is_active`, `source`), `leads` (personal data; `consent`, `source`, `sheet_synced_at`), `cached_data` (key + JSON snapshot), `news_items`, `trustpilot_profiles`, `trustpilot_reviews`. One migration, `0001_initial_tables.py`, in `backend/alembic/versions/`.
+`brokers` (review content, `affiliate_ib_link`, `website_url`, `is_active`, `is_partner`, `is_sample`, `reviewer_name`, `reviewed_on`), `broker_clicks` (no personal data), `bonus_listings` (terms, `expires_on`, `last_verified_on`, `is_sample`), `users` (argon2id hash only; `is_admin`, `is_active`, `source`), `leads` (personal data; `consent`, `source`, `sheet_synced_at`), `cached_data` (key + JSON snapshot; the news lives here as `news:<category>`), `news_items` (the old news table: nothing fills it any more; only the optional, switched-off sentiment code still reads it), `trustpilot_profiles`, `trustpilot_reviews`. One migration, `0001_initial_tables.py`, in `backend/alembic/versions/`.
 
 ---
 
@@ -483,7 +484,7 @@ A one-minute tick runs whichever market boards are due; Finnhub calls share one 
 - **Welcome lines:** the short "Welcome bonus" lines of ACY and MH Markets were refreshed by the importer (they still held the earlier import text); the four new brokers have their own.
 - **Referral links:** `referral-links.csv` (git-ignored) holds your seven links (Vida, BisMarkets, MH Markets, Xellion, GTC, PrimeXBT, ACY). The ACY link you gave began with `http://`; the importer only accepts `https://`, so it was saved as `https://www.acy.com/en?affiliate=...`. Double-click `set-referral-links.bat`; it never replaces a link you saved earlier (add the word `replace` to allow that). Until then the Open account buttons go to the broker's own site.
 - **Logos (added later on 2 Nov 2026):** another agent saved `broker-info.md` and five logo files (Vida, BisMarkets, Xellion, GTC FX, PrimeXBT) in the site folder; the logos are now on the site (`frontend/public/images/brokers/`, listed in `config/broker-logos.ts`). That dossier's figures were NOT copied into the site where they disagree with the brokers' own pages (for example it gives Vida's minimum deposit as $5-25 for Standard STP and $50-100 for ECN, while Vida's own STP and ECN pages both say $30); read it as a lead to check, not as a source. The badge colours were re-seeded so the five brokers that had no logo all differ (`lib/broker-logo-style.ts`).
-- **Tests:** counts in the import tests now follow the data files instead of a fixed number, and the news test's sample article date is now relative to today (it had a fixed October date that fell outside the 14-day window). 108 backend tests pass.
+- **Tests:** counts in the import tests now follow the data files instead of a fixed number, and the news test's sample article date is now relative to today (it had a fixed October date that fell outside the 14-day window). 108 backend tests passed at that time (163 after the news port on 9 Dec 2026).
 
 **Adding brokers and links (no code)**
 1. Make yourself admin (section 9) and open `/admin/brokers`, then *Add broker*.
@@ -524,7 +525,7 @@ If the Sheet is unreachable the lead is still saved in the database; `sync-leads
 - `lib/seo.ts`: `pageMetadata()` builds title, description, canonical, Open Graph and Twitter tags; `fitTitle()` / `fitDescription()` keep titles within 60 characters (including the site-name suffix) and descriptions within 160.
 - `components/json-ld.tsx` + `pageSchema()` / `siteGraph()`: structured data on public pages (page type and breadcrumbs everywhere; CollectionPage on `/brokers`, `/bonuses`, `/news`, `/learn` and `/academy`, with an ItemList of brokers and chapters; Review, FAQ and Article data on broker pages; LearningResource on chapters; linked Organization + WebSite graph on the home page). Text from the database is escaped so it can never break out of the script tag.
 - `app/sitemap.ts` (all public URLs, including every broker and chapter) and `app/robots.ts` (disallows `/admin/`, `/api-proxy/`, `/go/`); icons and the share image are generated in code.
-- Login, sign-up, `/analysis` and admin are `noindex`. Reversed comparison URLs canonicalise to the alphabetical one.
+- Login, sign-up, `/analysis`, admin and **`/news`** are `noindex` (and `/news` is not in the sitemap: it is a feed of other publishers' headlines; to let search engines list it, delete `noindex: true` in `app/news/page.tsx` and add `/news` back to `STATIC` in `app/sitemap.ts`). Reversed comparison URLs canonicalise to the alphabetical one.
 - One `<h1>` per page, no heading jumps, alt text on images, semantic landmarks.
 
 **Still to do:** set `NEXT_PUBLIC_SITE_URL`; add social links (they become `sameAs` automatically); add chapter dates and a named author when real; after launch submit `/sitemap.xml` to Google Search Console and run PageSpeed Insights.
@@ -639,7 +640,7 @@ Each strip rotates through the brokers every 7 seconds, pauses while the mouse i
 
 ## 14. Testing and quality
 
-- **Backend:** `run-tests.bat` (or `cd backend && .venv\Scripts\python.exe -m pytest -q`). 100 tests: settings-file loading (blank values fall back to defaults), the real-broker import and the offers import (idempotent, never touches your own settings), sign-up/login/rate limits, locked API, admin endpoints (brokers, bonuses, members, leads and CSV), click counting and bot filtering, referral-link rules (including the bulk loader `set-referral-links.bat`), lead capture (honeypot, 18+, consent, rate limit), Google Sheet hand-off, seed and migrations, market and news pipelines (including the one-month trend line on each quote), correlation. Providers are faked; no real network calls; a separate throw-away database.
+- **Backend:** `run-tests.bat` (or `cd backend && .venv\Scripts\python.exe -m pytest -q`). 163 tests (9 Dec 2026): settings-file loading (blank values fall back to defaults), the real-broker import and the offers import (idempotent, never touches your own settings), sign-up/login/rate limits, locked API, admin endpoints (brokers, bonuses, members, leads and CSV), click counting and bot filtering, referral-link rules (including the bulk loader `set-referral-links.bat`), lead capture (honeypot, 18+, consent, rate limit), Google Sheet hand-off, seed and migrations, market and news pipelines (including the one-month trend line on each quote), correlation. Providers are faked; no real network calls; a separate throw-away database.
 - **Academy content check:** `cd frontend && npm run check:academy` (reads `content/academy/modules/`; fails on a long title, anchor or point, a missing "Risk:" point on a leverage slide, a broker name inside a lesson, a wrong answer index). Currently: 3 modules written, 18 slides, 9 checkpoint questions, 9 modules still to write.
 - **Frontend:** `cd frontend && npm run typecheck && npm run lint && npm run build`. All clean. After deleting `.next`, run `npx next typegen` before `tsc`.
 - **Click-tested in the build environment** (real backend + production frontend, outside internet blocked): sign-up/log-in/log-out; `/analysis` redirect for visitors; non-admin gets "not found" on `/admin`; saving a broker and seeing the public page change; Apply button -> `/go` redirect with the click counted and a bot not counted; lead form -> `/admin/requests` and CSV; quiz, calculators and progress; phone-width layout (no sideways scroll) on all public pages.
@@ -679,7 +680,7 @@ Each strip rotates through the brokers every 7 seconds, pauses while the mouse i
 **Ideas that are half-prepared**
 - *Trustpilot ratings on broker pages* - backend tables and endpoints exist; no page shows them yet.
 - *Automatic bonus updates* - `POST /api/bonuses/sync` accepts offers from an external scraper (needs `SCRAPER_API_KEY`); no scraper is included. The 23 Oct 2026 offers were read by hand from each broker's own pages and loaded with `import-bonuses.bat`; a scheduled re-read is not set up.
-- *News sentiment* - built, switched off (costs credits).
+- *News sentiment* - built, switched off (costs credits). It still reads the old `news_items` table, which the new news feature does not fill, so it would find nothing to score; decide whether to remove it or point it at the new stories before switching it on.
 
 **Small known gaps**
 - US market holidays are not tracked on the market boards.

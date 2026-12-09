@@ -49,13 +49,11 @@ def build_scheduler(settings: Settings, providers: Providers) -> AsyncIOSchedule
     soon = datetime.utcnow() + timedelta(seconds=8)
     opts = {"max_instances": 1, "coalesce": True, "misfire_grace_time": 120}
     sched.add_job(_safe(refresh.tick), "interval", minutes=1, args=[providers], next_run_time=soon, id="boards", **opts)
+    # Headlines: fetched in the background, stored, and served from the stored copy. Visitors never wait on a provider.
+    # (refresh_all fetches the Finnhub categories every run and the NewsData ones only when they are due.)
     sched.add_job(
-        _safe(news_service.refresh_finnhub_news), "interval", minutes=settings.news_refresh_minutes,
-        args=[providers], next_run_time=soon + timedelta(seconds=10), id="news_finnhub", **opts,
-    )
-    sched.add_job(
-        _safe(news_service.refresh_newsdata_news), "interval", minutes=settings.newsdata_refresh_minutes,
-        args=[providers], next_run_time=soon + timedelta(seconds=20), id="news_newsdata", **opts,
+        _safe(news_service.refresh_all), "interval", minutes=max(5, settings.news_refresh_minutes),
+        id="refresh_news", max_instances=1, coalesce=True, misfire_grace_time=120,
     )
     sched.add_job(
         _safe(_forex_job), "interval", minutes=settings.forex_poll_minutes,

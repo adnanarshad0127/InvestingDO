@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     finnhub_calls_per_minute: int = 50
     news_enrich_images: bool = True
     news_min_with_images: int = 6
+    finnhub_base_url: str = "https://finnhub.io/api/v1"
+    newsdata_base_url: str = "https://newsdata.io/api/1"
 
     # Optional news sentiment (off by default; costs real credits when on) ------
     anthropic_api_key: str = ""

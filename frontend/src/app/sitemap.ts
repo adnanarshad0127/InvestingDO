@@ -7,6 +7,7 @@ import { BASE_URL } from "@/lib/site-config";
 
 export const dynamic = "force-dynamic";
 
+// /news is left out on purpose: the page is noindex (see app/news/page.tsx). Add it back together with removing `noindex` there.
 const STATIC: { path: string; priority: number; freq: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
   { path: "", priority: 1, freq: "daily" },
   { path: "/brokers", priority: 0.9, freq: "daily" },
@@ -18,7 +19,6 @@ const STATIC: { path: string; priority: number; freq: MetadataRoute.Sitemap[numb
   { path: "/futures", priority: 0.6, freq: "hourly" },
   { path: "/currencies", priority: 0.6, freq: "daily" },
   { path: "/crypto", priority: 0.6, freq: "daily" },
-  { path: "/news", priority: 0.6, freq: "hourly" },
   { path: "/agent", priority: 0.5, freq: "monthly" },
   { path: "/about", priority: 0.5, freq: "monthly" },
   { path: "/contact", priority: 0.5, freq: "monthly" },

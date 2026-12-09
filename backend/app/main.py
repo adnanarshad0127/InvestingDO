@@ -27,6 +27,7 @@ from app.api.routes import (
 from app.api.ws import ticker as ws_ticker
 from app.core.config import get_settings
 from app.db.session import dispose_engine
+from app.services import news_service
 from app.services.market import ticker as ticker_service
 
 log = logging.getLogger("app")
@@ -38,6 +39,7 @@ async def lifespan(app: FastAPI):
     settings.resolved_auth_secret()  # fail fast in production when AUTH_SECRET is missing
     scheduler = None
     stream_task = None
+    news_warmup = None
     app.state.providers = None
     if settings.market_data_enabled:
         from app.services.market.clients import Providers
@@ -52,11 +54,15 @@ async def lifespan(app: FastAPI):
         except Exception:  # noqa: BLE001 - the database may still be starting; not fatal
             log.warning("Could not seed the ticker from the database yet.")
         stream_task = asyncio.create_task(ticker_service.stream_forever(settings))
+        # Fill an empty or out-of-date news store now instead of waiting for the first interval.
+        news_warmup = asyncio.create_task(news_service.refresh_stale())
     try:
         yield
     finally:
         if stream_task:
             stream_task.cancel()
+        if news_warmup:
+            news_warmup.cancel()
         if scheduler:
             scheduler.shutdown(wait=False)
         if app.state.providers:
